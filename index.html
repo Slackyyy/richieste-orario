@@ -228,7 +228,7 @@ p{margin:0 0 12px}
   window.addEventListener('appinstalled', function () { installata = true; if (passo === 0 && d) disegna(); });
   function riquadroInstalla() {
     if (installata) return '';
-    if (iPhone) return '<div class="installa"><div><b>Metti Richieste Orario sul telefono</b>Tocca «Condividi», il quadrato con la freccia verso l’alto nella barra in fondo, e poi «Aggiungi alla schermata Home».</div></div>';
+    if (iPhone) return '<div class="installa"><div><b>Metti Richieste Orario sul telefono</b>Tocca «Condividi», il quadrato con la freccia verso l’alto nella barra in fondo, e poi «Aggiungi alla schermata Home» (se non c’è, prima «Visualizza altro»).</div></div>';
     if (!chiedeInstallazione) return '';
     return '<div class="installa"><div><b>Metti Richieste Orario sul telefono</b>Così non ti serve più il link.</div><button type="button" data-fai="installa">Installa</button></div>';
   }
@@ -275,7 +275,7 @@ p{margin:0 0 12px}
   function primaVolta() {
     if (installata || ricordo('ingrid-senza-app') || !(iPhone || chiedeInstallazione)) return false;
     pagina.innerHTML = '<div class="benvenuto"><img src="icon-192.png" alt=""><h1>Metti Richieste Orario sul telefono</h1><p>Così non ti serve più il link.</p>' +
-      (iPhone ? '<ol><li>Tocca <b>Condividi</b> <svg class="condividi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>: è il quadrato con la freccia verso l’alto, nella barra in fondo allo schermo. Se non lo vedi, tocca prima i tre puntini.</li><li>Scegli <b>Aggiungi alla schermata Home</b>.</li><li>Apri l’app dalla nuova icona.</li></ol>' +
+      (iPhone ? '<ol><li>Tocca <b>Condividi</b> <svg class="condividi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>: è il quadrato con la freccia verso l’alto, nella barra in fondo allo schermo. Se non lo vedi, tocca prima i tre puntini.</li><li>Scegli <b>Aggiungi alla schermata Home</b>. Se non c’è, tocca prima <b>Visualizza altro</b> (la freccia in giù).</li><li>Apri l’app dalla nuova icona.</li></ol>' +
           '<button type="button" class="collegamento-info" data-fai="senza-app">Non ci riesco: continua da qui</button>'
         : '<button type="button" class="bt intero" data-fai="installa">Installa</button>') + '</div>';
     barra.hidden = true;
