@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Richieste Orario</title>
+<meta name="theme-color" content="#14213a">
+<meta name="robots" content="noindex,nofollow">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Richieste Orario">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+@font-face{font-family:Barlow;font-weight:600;src:url(barlow-600.ttf) format("truetype");font-display:swap}
+/* Inchiostro, banco, carta, rosso cassa, timbro, segnale. */
+:root{--inchiostro:#14213a;--banco:#e9eef4;--carta:#fff;--riga:#d3dbe5;--testo:#17202e;--tenue:#5d6b7c;--rosso:#d63939;--rosso-scuro:#b42c2c;--rosso-tenue:#fdecec;--timbro:#1f8a4c;--segnale:#fff1c9;--segnale-testo:#5c4600;--ombra:0 1px 0 rgba(20,33,58,.06),0 10px 24px -14px rgba(20,33,58,.35)}
+@media (prefers-color-scheme:dark){:root{--banco:#0e1623;--carta:#18233a;--riga:#2b3a52;--testo:#eaf0f7;--tenue:#9cabbd;--rosso-tenue:#3b1d22;--timbro:#49c07c;--segnale:#3a3012;--segnale-testo:#f3dc96;--ombra:0 10px 24px -14px rgba(0,0,0,.8)}}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--banco);color:var(--testo);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--rosso);outline-offset:2px}
+[hidden]{display:none!important}
+
+.testata{background:var(--inchiostro);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 18px 12px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.testata b{font:600 24px/1 Barlow,system-ui,sans-serif;letter-spacing:.01em;white-space:nowrap}
+.testata b small{display:block;font:500 12px/1 system-ui,sans-serif;letter-spacing:0;color:#b9c5d6;margin-top:5px}
+.testata b small i{font-style:normal;color:#fabe14;font-weight:700}
+.testata span{font-size:13px;color:#b9c5d6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.passi{display:flex;gap:6px;padding:0 18px 12px;background:var(--inchiostro)}
+.passi i{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.22)}
+.passi i.fatto{background:#fff}
+main{max-width:520px;margin:0 auto;padding:18px 16px calc(120px + env(safe-area-inset-bottom))}
+h1{font:600 30px/1.1 Barlow,system-ui,sans-serif;margin:6px 0 14px}
+h2{font:600 22px/1.15 Barlow,system-ui,sans-serif;margin:26px 0 10px}
+h2 small{font:400 14px/1.3 system-ui,sans-serif;color:var(--tenue);display:block;margin-top:3px}
+p{margin:0 0 12px}
+.tenue{color:var(--tenue);font-size:14px}
+.segnale{background:var(--segnale);color:var(--segnale-testo);border-radius:10px;padding:12px 14px;font-size:14px;margin-bottom:16px}
+
+/* Il biglietto: la richiesta che si compila, come lo scontrino del banco. */
+.biglietto{background:var(--carta);border-radius:14px;box-shadow:var(--ombra);position:relative;overflow:hidden}
+.biglietto-testa{padding:13px 120px 11px 16px}
+.biglietto-testa span{display:block;color:var(--tenue);font-size:13px}
+.biglietto-testa b{display:block;font:600 21px/1.15 Barlow,system-ui,sans-serif}
+.strappo{height:14px;position:relative;border-top:2px dashed var(--riga)}
+.strappo::before,.strappo::after{content:"";position:absolute;top:-9px;width:16px;height:16px;border-radius:50%;background:var(--banco)}
+.strappo::before{left:-8px}.strappo::after{right:-8px}
+.voci{margin:0;padding:2px 16px 12px}
+.voce{display:flex;gap:12px;align-items:baseline;width:100%;padding:7px 0;border:0;background:none;text-align:left}
+.voce dt{flex:0 0 64px;color:var(--tenue);font-size:13px}
+.voce dd{margin:0;font:600 18px/1.2 Barlow,system-ui,sans-serif;min-width:0}
+.voce dd small{display:block;font:400 13px/1.3 system-ui,sans-serif;color:var(--tenue);margin-top:2px}
+.voce.vuota dd{font:400 15px/1.3 system-ui,sans-serif;color:var(--tenue)}
+.timbro{position:absolute;right:14px;top:10px;border:3px solid var(--timbro);color:var(--timbro);border-radius:8px;padding:3px 10px;font:600 17px/1.2 Barlow,system-ui,sans-serif;transform:rotate(-8deg);background:var(--carta)}
+@media (prefers-reduced-motion:no-preference){.timbro.nuovo{animation:timbra .45s cubic-bezier(.2,1.6,.4,1) both}}
+@keyframes timbra{from{transform:rotate(-8deg) scale(2.2);opacity:0}to{transform:rotate(-8deg) scale(1);opacity:1}}
+.pila{display:grid;gap:10px}
+.pila .biglietto{box-shadow:none;border:1px solid var(--riga)}
+.pila .voci{padding-top:10px}
+.pila .voce:first-child{padding-right:104px}
+.timbro{top:14px}
+
+/* Le scelte. */
+.scelte{display:grid;gap:8px}
+.scelta{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:12px 14px;background:var(--carta);border:2px solid transparent;border-radius:12px;box-shadow:var(--ombra);text-align:left;font-size:17px}
+.scelta::before{content:"";flex:0 0 auto;width:20px;height:20px;border-radius:50%;border:2px solid var(--tenue)}
+.scelta[aria-pressed=true]{border-color:var(--rosso);background:var(--rosso-tenue)}
+.scelta[aria-pressed=true]::before{border:6px solid var(--rosso)}
+.griglia{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.ora{min-height:48px;background:var(--carta);border:2px solid transparent;border-radius:10px;box-shadow:var(--ombra);font:600 18px/1 Barlow,system-ui,sans-serif}
+.ora[aria-pressed=true]{background:var(--rosso);color:#fff}
+.giorni{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:4px 16px 12px;scroll-snap-type:x proximity;scrollbar-width:none}
+.giorni::-webkit-scrollbar{display:none}
+.giorno{flex:0 0 58px;scroll-snap-align:start;background:var(--carta);border:2px solid transparent;border-radius:12px;box-shadow:var(--ombra);padding:8px 0 7px;text-align:center}
+.giorno span{display:block;font-size:12px;color:var(--tenue)}
+.giorno b{display:block;font:600 24px/1.1 Barlow,system-ui,sans-serif}
+.giorno.festa span{color:var(--rosso)}
+.giorno[aria-pressed=true]{background:var(--rosso);color:#fff}
+.giorno[aria-pressed=true] span{color:#ffdede}
+.giorno.dentro{background:var(--rosso-tenue);border-color:var(--rosso)}
+.interruttore{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;background:var(--carta);border:0;border-radius:12px;box-shadow:var(--ombra);text-align:left;font-size:16px}
+.interruttore::before{content:"";flex:0 0 auto;width:42px;height:24px;border-radius:12px;background:var(--tenue) radial-gradient(circle at 12px 12px,#fff 9px,transparent 10px)}
+.interruttore[aria-pressed=true]::before{background:var(--rosso) radial-gradient(circle at 30px 12px,#fff 9px,transparent 10px)}
+.campo{display:block;width:100%;background:var(--carta);border:2px solid var(--riga);border-radius:12px;padding:13px 14px;min-height:54px;font-size:17px}
+.campo:focus{outline:0;border-color:var(--rosso)}
+
+/* I pulsanti in basso. */
+.barra{position:fixed;left:0;right:0;bottom:0;background:var(--banco);border-top:1px solid var(--riga);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.barra div{max-width:488px;margin:0 auto;display:flex;gap:10px}
+.barra p{max-width:488px;margin:0 auto 8px;color:var(--rosso);font-size:14px;min-height:0}
+.bt{flex:1;min-height:54px;border:0;border-radius:12px;background:var(--rosso);color:#fff;font:600 20px/1 Barlow,system-ui,sans-serif;padding:0 16px}
+.bt:active{background:var(--rosso-scuro)}
+.bt[disabled]{opacity:.45}
+.bt.piano{flex:0 0 auto;background:transparent;color:var(--testo);border:2px solid var(--riga)}
+.bt.intero{display:block;width:100%;margin-top:6px}
+.installa{display:flex;align-items:center;gap:12px;background:var(--inchiostro);color:#fff;border-radius:14px;padding:14px;margin-bottom:16px;font-size:14px}
+.installa b{display:block;font:600 18px/1.15 Barlow,system-ui,sans-serif;margin-bottom:2px}
+.installa button{flex:0 0 auto;min-height:44px;border:0;border-radius:10px;background:#fff;color:var(--inchiostro);font:600 17px/1 Barlow,system-ui,sans-serif;padding:0 16px}
+.carica{display:flex;align-items:center;justify-content:center;min-height:120px;border:2px dashed var(--tenue);border-radius:14px;background:var(--carta);font:600 20px/1.2 Barlow,system-ui,sans-serif;text-align:center;padding:16px;cursor:pointer}
+.carica:focus-within{outline:3px solid var(--rosso);outline-offset:2px}
+.carica input{position:absolute;opacity:0;width:1px;height:1px}
+.scatto{display:block;max-width:100%;max-height:44vh;margin:0 auto 10px;border-radius:14px;box-shadow:var(--ombra)}
+.carica.piccola{min-height:54px;font-size:18px}
+/* L'orario del reparto. */
+.tre{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tre button{min-height:58px;padding:6px 4px;background:var(--carta);border:2px solid transparent;border-radius:12px;box-shadow:var(--ombra);font:600 17px/1.1 Barlow,system-ui,sans-serif}
+.tre button small{display:block;font:400 12px/1.3 system-ui,sans-serif;color:var(--tenue);margin-top:3px}
+.tre button[aria-pressed=true]{background:var(--inchiostro);color:#fff}
+.tre button[aria-pressed=true] small{color:#b9c5d6}
+.due{display:flex;gap:8px;margin:4px 0 12px}
+.due button{flex:1;min-height:44px;background:transparent;border:2px solid var(--riga);border-radius:10px;font-size:15px}
+.due button[disabled]{opacity:.4}
+.turni{display:grid;gap:6px}
+.riga-turno{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:54px;padding:8px 14px;background:var(--carta);border:0;border-radius:12px;box-shadow:var(--ombra);text-align:left}
+.riga-turno span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.riga-turno b{flex:0 0 auto;font:600 20px/1.1 Barlow,system-ui,sans-serif;text-align:right}
+.riga-turno b.assenza{color:var(--timbro)}
+.riga-turno b.niente{color:var(--tenue);font-weight:400}
+.velo{position:fixed;inset:0;background:rgba(10,16,28,.55);display:flex;align-items:flex-end;z-index:5}
+.foglio{width:100%;max-width:520px;margin:0 auto;max-height:88vh;overflow:auto;background:var(--banco);border-radius:18px 18px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
+.foglio h3{font:600 24px/1.1 Barlow,system-ui,sans-serif;margin:0 0 2px}
+.foglio .griglia{grid-template-columns:repeat(3,1fr);margin-top:8px}
+.foglio .ora{min-height:54px;padding:4px;font-size:18px}
+.foglio .ora small{display:block;font:400 12px/1.2 system-ui,sans-serif;opacity:.8}
+.foglio .ora.assenza{color:var(--timbro)}
+.foglio .ora.piano{background:transparent;box-shadow:none;border-color:var(--riga);font:400 15px/1.2 system-ui,sans-serif}
+.foglio select{width:100%;min-height:48px;border:2px solid var(--riga);border-radius:10px;background:var(--carta);padding:0 10px;font-size:17px}
+.foglio label{display:block;font-size:13px;color:var(--tenue);margin:10px 0 4px}
+.ore-a-mano{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.vuoto{text-align:center;padding:36px 12px}
+.vuoto b{display:block;font:600 22px/1.2 Barlow,system-ui,sans-serif;margin-bottom:8px}
+</style>
+</head>
+<body>
+<header><div class="testata"><b>Richieste Orario<small>by <i>InGrid</i></small></b><span id="negozio"></span></div><div class="passi" id="passi" hidden><i></i><i></i><i></i></div></header>
+<main id="pagina"><p class="vuoto tenue">Un attimo…</p></main>
+<div class="barra" id="barra" hidden></div>
+<script src="config.js"></script>
+<script>
+(function () {
+  'use strict';
+  var SCRIPT = window.INGRID_SCRIPT || '';
+  var pagina = document.getElementById('pagina'), barra = document.getElementById('barra'), passi = document.getElementById('passi');
+  var iPhone = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var installata = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  var TIPI = { libero: 'Il giorno libero', fine: 'Finire entro una certa ora', inizio: 'Iniziare da una certa ora in poi', spezzato: 'Il turno spezzato', cambio: 'Cambio turno con un collega' };
+
+  function ricordo(chiave, valore) {
+    try {
+      if (valore === undefined) return localStorage.getItem(chiave);
+      if (valore === null) localStorage.removeItem(chiave); else localStorage.setItem(chiave, valore);
+    } catch (x) { /* navigazione privata: si va avanti senza */ }
+    return null;
+  }
+  function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function iso(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function giorno(t) { return new Date(t + 'T12:00'); }
+  function giornoBello(t) { return giorno(t).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' }); }
+  function ore(da, a) { var f = []; for (var m = da * 60; m <= a * 60; m += 30) f.push(Math.floor(m / 60) + ':' + (m % 60 ? '30' : '00')); return f; }
+
+  // L'accesso personale: arriva nel link (?a=negozio.persona) e resta sul telefono.
+  var nelLink = (new URLSearchParams(location.search).get('a') || '').toLowerCase();
+  var VALIDO = /^[a-z0-9]{12,40}\.[a-z0-9]{24,64}$/;
+  var accesso = VALIDO.test(nelLink) ? nelLink : (ricordo('ingrid-accesso') || '');
+  if (!VALIDO.test(accesso)) accesso = '';
+  if (accesso) {
+    ricordo('ingrid-accesso', accesso);
+    // L'indirizzo tiene sempre l'accesso: su iPhone «Aggiungi a Home» salva proprio questo indirizzo.
+    if (nelLink !== accesso) { try { history.replaceState(null, '', location.pathname + '?a=' + accesso); } catch (x) { /* non importa */ } }
+  }
+  // Su Android l'app si installa dal suo manifesto; su iPhone no, altrimenti l'icona perderebbe l'accesso.
+  if (!iPhone) { var m = document.createElement('link'); m.rel = 'manifest'; m.href = 'manifest.webmanifest'; document.head.appendChild(m); }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+
+  function chiama(azione, dati) {
+    var corpo = Object.assign({ azione: azione, p: accesso.split('.')[0], t: accesso.split('.')[1] }, dati || {});
+    // Testo semplice: così il telefono parla con lo script senza permessi speciali.
+    return fetch(SCRIPT, { method: 'POST', body: JSON.stringify(corpo), redirect: 'follow' })
+      .then(function (r) { return r.json(); })
+      .catch(function () { throw new Error('Non c’è collegamento a internet. Riprova tra poco.'); });
+  }
+
+  var d = null;       // quello che lo script dice del negozio e di chi sei
+  var r = null;       // la richiesta che stai compilando
+  var passo = 0;      // 0 casa, 1 cosa, 2 quando, 3 perché, 4 inviata, 5 foto dell'orario, 6 foto inviata
+  var f = null;       // la foto che un caporeparto sta mandando
+  var o = null;       // l'orario del reparto che un caporeparto sta compilando (passo 7; 8 = inviato)
+  var scelte = [];
+
+  function fuori(perche) {
+    ricordo('ingrid-accesso', null); ricordo('ingrid-scheda', null);
+    senzaAccesso(perche);
+  }
+  function senzaAccesso(perche) {
+    passi.hidden = true; barra.hidden = true;
+    document.getElementById('negozio').textContent = '';
+    pagina.innerHTML = '<div class="vuoto"><b>' + esc(perche || 'Ti serve il tuo accesso personale') + '</b>' +
+      '<p class="tenue">Chiedi al direttore di mandarti il link su WhatsApp, poi aprilo da questo telefono.</p></div>';
+  }
+
+  // ---------- installare ----------
+  var chiedeInstallazione = null;
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); chiedeInstallazione = e; if (passo === 0 && d) disegna(); });
+  window.addEventListener('appinstalled', function () { installata = true; if (passo === 0 && d) disegna(); });
+  function riquadroInstalla() {
+    if (installata) return '';
+    if (iPhone) return '<div class="installa"><div><b>Metti Richieste Orario sul telefono</b>Tocca «Condividi», il quadrato con la freccia in basso, e poi «Aggiungi alla schermata Home».</div></div>';
+    if (!chiedeInstallazione) return '';
+    return '<div class="installa"><div><b>Metti Richieste Orario sul telefono</b>Così non ti serve più il link.</div><button type="button" data-fai="installa">Installa</button></div>';
+  }
+
+  // ---------- il biglietto ----------
+  function cosaDetta(x) {
+    if (!x.s) return '';
+    return x.s.k === 'fine' ? (x.ora ? 'Finire entro le ' + x.ora : 'Finire entro una certa ora') : x.s.k === 'inizio' ? (x.ora ? 'Iniziare dalle ' + x.ora : 'Iniziare da una certa ora')
+      : x.s.k === 'cambio' ? (x.collegaNome ? 'Cambio turno con ' + x.collegaNome : 'Cambio turno') : x.s.t;
+  }
+  function quandoDetto(x) {
+    if (!x.giorno) return '';
+    return x.piu && x.fino && x.fino !== x.giorno ? 'Da ' + giornoBello(x.giorno) + ' a ' + giornoBello(x.fino) : giornoBello(x.giorno).replace(/^./, function (c) { return c.toUpperCase(); });
+  }
+  function biglietto(voci, timbro, nome, di) {
+    return '<section class="biglietto">' + (nome ? '<div class="biglietto-testa"><span>' + (di || 'Richiesta di') + '</span><b>' + esc(nome) + '</b></div><div class="strappo"></div>' : '') +
+      (timbro ? '<span class="timbro' + (timbro === 'nuovo' ? ' nuovo' : '') + '">Inviata</span>' : '') +
+      '<dl class="voci">' + voci.map(function (v) {
+        var dentro = '<dt>' + v[0] + '</dt><dd>' + (v[1] ? esc(v[1]) : esc(v[3] || 'da scegliere')) + (v[1] && v[4] ? '<small>' + esc(v[4]) + '</small>' : '') + '</dd>';
+        return v[2] && v[1] ? '<button type="button" class="voce" data-vai="' + v[2] + '">' + dentro + '</button>' : '<div class="voce' + (v[1] ? '' : ' vuota') + '">' + dentro + '</div>';
+      }).join('') + '</dl></section>';
+  }
+  function bigliettoInCorso() {
+    return biglietto([['Cosa', cosaDetta(r), 1], ['Quando', quandoDetto(r), 2], ['Perché', r.motivo, 3, 'da scegliere', r.nota]], '', d.nome);
+  }
+
+  // ---------- le schermate ----------
+  function passate() { try { return JSON.parse(ricordo('ingrid-passate') || '[]'); } catch (x) { return []; } }
+
+  function casa() {
+    var e = passate();
+    var html = riquadroInstalla() + '<h1>Ciao ' + esc(d.nome.split(' ').slice(-1)[0]) + '</h1>' + (d.testo ? '<p class="segnale">' + esc(d.testo) + '</p>' : '');
+    html += d.aperto ? '<button type="button" class="bt intero" data-fai="nuova">Nuova richiesta</button>'
+      : '<div class="vuoto"><b>In questo periodo non si accettano richieste</b><p class="tenue">Quando riaprono, le fai da qui.</p></div>';
+    if (d.reparto) html += '<button type="button" class="bt piano intero" data-fai="orario" style="margin-top:10px">Compila l’orario del reparto</button>';
+    if (d.foto) html += '<button type="button" class="bt piano intero" data-fai="foto" style="margin-top:10px">Manda la foto dell’orario</button>';
+    html += '<h2>Le tue richieste<small>' + (e.length ? 'La risposta del direttore ti arriva su WhatsApp. Una richiesta vale solo quando la vedi nell’orario pubblicato.' : 'Qui trovi quelle che mandi da questo telefono.') + '</small></h2>';
+    if (e.length) html += '<div class="pila">' + e.map(function (x) { return biglietto([['Cosa', x.cosa], ['Quando', x.quando], ['Inviata', x.inviata]], 'vecchio'); }).join('') + '</div>';
+    pagina.innerHTML = html;
+    barra.hidden = true;
+  }
+
+  function passoCosa() {
+    pagina.innerHTML = bigliettoInCorso() + '<h2>Cosa ti serve</h2><div class="scelte">' + scelte.map(function (s, n) {
+      return '<button type="button" class="scelta" data-cosa="' + n + '" aria-pressed="' + (r.s === s) + '">' + esc(s.t) + '</button>';
+    }).join('') + '</div>';
+  }
+
+  // Una fila di giorni da toccare. «premuto» è quello scelto; «tra» segna i giorni di un periodo.
+  function striscia(nome, da, premuto, tra) {
+    var oggi = new Date(), html = '';
+    for (var n = 0; n < 42; n++) {
+      var g = new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate() + n), t = iso(g);
+      if (da && t < da) continue;
+      var dentro = tra && t > tra[0] && t <= tra[1];
+      html += '<button type="button" class="giorno' + (g.getDay() === 0 ? ' festa' : '') + (dentro ? ' dentro' : '') + '" data-' + nome + '="' + t + '" aria-pressed="' + (t === premuto) + '" aria-label="' + esc(giornoBello(t)) + '">' +
+        '<span>' + g.toLocaleDateString('it-IT', { weekday: 'short' }).replace('.', '') + '</span><b>' + g.getDate() + '</b><span>' + g.toLocaleDateString('it-IT', { month: 'short' }).replace('.', '') + '</span></button>';
+    }
+    return '<div class="giorni">' + html + '</div>';
+  }
+
+  function passoQuando() {
+    var k = r.s.k, html = bigliettoInCorso();
+    if (k === 'fine' || k === 'inizio') {
+      html += '<h2>' + (k === 'fine' ? 'Entro che ora devi finire' : 'Da che ora puoi iniziare') + '</h2><div class="griglia">' + (k === 'fine' ? ore(12, 21) : ore(9, 18)).map(function (o) {
+        return '<button type="button" class="ora" data-ora="' + o + '" aria-pressed="' + (r.ora === o) + '">' + o + '</button>';
+      }).join('') + '</div>';
+    }
+    if (k === 'cambio') {
+      html += '<h2>Con chi fai cambio<small>Mettiti prima d’accordo con il collega: la risposta arriva a tutti e due.</small></h2><div class="scelte">' + d.colleghi.map(function (c) {
+        return '<button type="button" class="scelta" data-collega="' + c.i + '" aria-pressed="' + (r.collega === c.i) + '">' + esc(c.n) + '</button>';
+      }).join('') + '</div>';
+    }
+    html += '<h2>Che giorno</h2>' + striscia('giorno', '', r.giorno, r.piu && r.fino ? [r.giorno, r.fino] : null);
+    if (k !== 'cambio') {
+      html += '<button type="button" class="interruttore" data-fai="piu" aria-pressed="' + r.piu + '">Sono più giorni di fila</button>';
+      if (r.piu && r.giorno) html += '<h2>Fino a che giorno</h2>' + striscia('fino', r.giorno, r.fino, null);
+    }
+    pagina.innerHTML = html;
+    var scelto = pagina.querySelector('.giorno[aria-pressed=true]');
+    if (scelto && scelto.scrollIntoView) scelto.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }
+
+  function passoPerche() {
+    pagina.innerHTML = bigliettoInCorso() + '<h2>Perché</h2><div class="scelte">' + d.motivi.map(function (t, n) {
+      return '<button type="button" class="scelta" data-motivo="' + n + '" aria-pressed="' + (r.motivo === t) + '">' + esc(t) + '</button>';
+    }).join('') + '</div><h2><label for="nota">' + (altro() ? 'Scrivi il motivo' : 'Vuoi aggiungere qualcosa?') + '</label><small>' + (altro() ? 'Due parole bastano.' : 'Per esempio: visita alle 19.') + '</small></h2>' +
+      '<input class="campo" id="nota" maxlength="200" autocomplete="off" value="' + esc(r.nota) + '">';
+    document.getElementById('nota').addEventListener('input', function (e) { r.nota = e.target.value; pulsanti(); });
+  }
+
+  function inviata(ultima) {
+    pagina.innerHTML = '<h1>Richiesta inviata</h1>' + biglietto([['Cosa', ultima.cosa], ['Quando', ultima.quando], ['Perché', ultima.motivo]], 'nuovo', d.nome) +
+      '<p class="tenue" style="margin-top:16px">Il direttore la valuterà e ti risponde su WhatsApp. Vale solo quando la vedi nell’orario pubblicato.</p>';
+  }
+
+  // ---------- la foto dell'orario (solo i capireparto) ----------
+  function settimane() {
+    var o = new Date(), lunedi = new Date(o.getFullYear(), o.getMonth(), o.getDate() - ((o.getDay() + 6) % 7));
+    return [['Questa settimana', 0], ['La prossima', 7], ['Fra due settimane', 14]].map(function (s) {
+      var da = new Date(lunedi.getFullYear(), lunedi.getMonth(), lunedi.getDate() + s[1]), a = new Date(da.getFullYear(), da.getMonth(), da.getDate() + 6);
+      return { t: iso(da), nome: s[0], giorni: 'dal ' + da.getDate() + (da.getMonth() !== a.getMonth() ? ' ' + da.toLocaleDateString('it-IT', { month: 'long' }) : '') + ' al ' + a.getDate() + ' ' + a.toLocaleDateString('it-IT', { month: 'long' }) };
+    });
+  }
+  function passoFoto() {
+    pagina.innerHTML = '<h1>Foto dell’orario</h1><p class="tenue">Fotografa il foglio dritto e con buona luce. Il direttore la trova in InGrid, accanto alla griglia del tuo reparto.</p>' +
+      '<h2>Per quale settimana</h2><div class="scelte">' + settimane().map(function (s) {
+        return '<button type="button" class="scelta" data-settimana="' + s.t + '" aria-pressed="' + (f.settimana === s.t) + '"><span>' + s.nome + '<small style="display:block;color:var(--tenue);font-size:14px">' + s.giorni + '</small></span></button>';
+      }).join('') + '</div><h2>La foto</h2>' + (f.url ? '<img class="scatto" src="' + f.url + '" alt="La foto scelta">' : '') +
+      '<label class="carica' + (f.url ? ' piccola' : '') + '"><input type="file" accept="image/*" id="scatto">' + (f.url ? 'Cambia foto' : 'Scatta o scegli la foto') + '</label>';
+    document.getElementById('scatto').addEventListener('change', function (e) { if (e.target.files && e.target.files[0]) rimpicciolisci(e.target.files[0]); });
+  }
+  // La foto si rimpicciolisce sul telefono: parte in fretta anche con poca rete e resta leggibile.
+  function rimpicciolisci(file) {
+    var indirizzo = URL.createObjectURL(file), immagine = new Image();
+    immagine.onload = function () {
+      var prove = [[2000, .82], [1700, .72], [1400, .62]], dati = '';
+      for (var n = 0; n < prove.length; n++) {
+        var scala = Math.min(1, prove[n][0] / Math.max(immagine.naturalWidth, immagine.naturalHeight));
+        var tela = document.createElement('canvas');
+        tela.width = Math.round(immagine.naturalWidth * scala); tela.height = Math.round(immagine.naturalHeight * scala);
+        tela.getContext('2d').drawImage(immagine, 0, 0, tela.width, tela.height);
+        dati = tela.toDataURL('image/jpeg', prove[n][1]);
+        if (dati.length < 2000000) break;
+      }
+      URL.revokeObjectURL(indirizzo);
+      f.url = dati; f.dati = dati.slice(dati.indexOf(',') + 1);
+      ridisegna();
+    };
+    immagine.onerror = function () { URL.revokeObjectURL(indirizzo); pulsanti('Non riesco a leggere questa foto. Provane un’altra.'); };
+    immagine.src = indirizzo;
+  }
+  function inviaFoto() {
+    var bottone = barra.querySelector('[data-fai=avanti]');
+    bottone.disabled = true; bottone.textContent = 'Invio…';
+    chiama('foto', { settimana: f.settimana, dati: f.dati }).then(function (x) {
+      if (x.fuori) return fuori(x.errore);
+      if (!x.ok) throw new Error(x.errore || 'Non riuscito. Riprova.');
+      var ora = new Date(), scelta = settimane().filter(function (s) { return s.t === f.settimana; })[0];
+      var ultima = { cosa: 'Foto dell’orario', quando: scelta ? scelta.nome + ', ' + scelta.giorni : '', inviata: ora.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) + ' alle ' + ora.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) };
+      var elenco = passate(); elenco.unshift(ultima); ricordo('ingrid-passate', JSON.stringify(elenco.slice(0, 12)));
+      passo = 6;
+      pagina.innerHTML = '<h1>Foto inviata</h1>' + biglietto([['Cosa', ultima.cosa], ['Quando', ultima.quando]], 'nuovo', d.nome, 'Mandata da') +
+        '<p class="tenue" style="margin-top:16px">Se l’orario è su più fogli, manda una foto per foglio.</p>';
+      pulsanti(); window.scrollTo(0, 0);
+    }).catch(function (x) { pulsanti(x.message); });
+  }
+
+  // ---------- l'orario del reparto, compilato dal caporeparto ----------
+  var GIORNI = ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica'];
+  function oraCorta(t) { var p = t.split(':'); return Number(p[0]) + (p[1] === '00' ? '' : ':' + p[1]); }
+  // Una casella detta in breve: «8–14», «8–12 · 17–21», «Riposo», oppure niente.
+  function casellaDetta(c) {
+    if (!c) return '';
+    if (c.indexOf('s:') === 0) { var a = o.rep.assenze.filter(function (x) { return x[0] === c.slice(2); })[0]; return a ? a[1] : c.slice(2); }
+    return c.split('+').map(function (p) { var q = p.split('-'); return oraCorta(q[0]) + '–' + oraCorta(q[1]); }).join(' · ');
+  }
+  function chiaveBozza() { return 'ingrid-bozza-' + o.rep.id + '-' + o.settimana; }
+  // La settimana si apre piena: quello che avevi lasciato; altrimenti l'ultima settimana fatta,
+  // con sopra quello che in InGrid c'è già per quella settimana (per esempio le ferie).
+  function apriSettimana(t) {
+    o.settimana = t; o.conferma = false;
+    var bozza = null;
+    try { bozza = JSON.parse(ricordo(chiaveBozza()) || 'null'); } catch (x) { /* si riparte */ }
+    var base = o.rep.base || {}, gia = o.rep.settimane[t] || {};
+    o.turni = {};
+    o.rep.persone.forEach(function (p) {
+      var b = (bozza || base)[p[0]] || [], g = bozza ? [] : gia[p[0]] || [];
+      o.turni[p[0]] = [0, 1, 2, 3, 4, 5, 6].map(function (n) { return g[n] || b[n] || ''; });
+    });
+  }
+  function salvaBozza() { ricordo(chiaveBozza(), JSON.stringify(o.turni)); o.conferma = false; }
+  function vuote() { var n = 0; Object.keys(o.turni).forEach(function (k) { o.turni[k].forEach(function (c) { if (!c) n++; }); }); return n; }
+  function passoOrario() {
+    var lunedi = giorno(o.settimana);
+    var html = '<h1>Orario ' + esc(o.rep.nome) + '</h1><div class="tre">' + settimane().map(function (s) {
+      return '<button type="button" data-os="' + s.t + '" aria-pressed="' + (o.settimana === s.t) + '">' + s.nome.replace(' settimana', '').replace('Fra due settimane', 'Fra due') + '<small>' + s.giorni + '</small></button>';
+    }).join('') + '</div><h2>Che giorno</h2><div class="giorni">' + GIORNI.map(function (g, n) {
+      var q = new Date(lunedi.getFullYear(), lunedi.getMonth(), lunedi.getDate() + n);
+      return '<button type="button" class="giorno' + (n === 6 ? ' festa' : '') + '" data-og="' + n + '" aria-pressed="' + (o.giorno === n) + '"><span>' + g.slice(0, 3) + '</span><b>' + q.getDate() + '</b></button>';
+    }).join('') + '</div><div class="due"><button type="button" data-fai="come-ieri"' + (o.giorno ? '' : ' disabled') + '>Come ' + (o.giorno ? GIORNI[o.giorno - 1] : 'ieri') + '</button>' +
+      '<button type="button" data-fai="svuota">Svuota tutto</button></div><div class="turni">' + o.rep.persone.map(function (p) {
+        var c = o.turni[p[0]][o.giorno], detta = casellaDetta(c);
+        return '<button type="button" class="riga-turno" data-chi="' + p[0] + '"><span>' + esc(p[1]) + '</span><b class="' + (!c ? 'niente' : c.indexOf('s:') === 0 ? 'assenza' : '') + '">' + (detta ? esc(detta) : 'da mettere') + '</b></button>';
+      }).join('') + '</div>';
+    if (o.foglio) {
+      var chi = o.rep.persone.filter(function (p) { return p[0] === o.foglio; })[0], adesso = o.turni[o.foglio][o.giorno];
+      var scelte = ore(5, 23).concat(['23:30']);
+      var tendina = function (nome, vuota) { return '<select id="' + nome + '">' + (vuota ? '<option value="">—</option>' : '') + scelte.map(function (x) { return '<option>' + x + '</option>'; }).join('') + '</select>'; };
+      html += '<div class="velo" data-chiudi="1"><div class="foglio" role="dialog" aria-label="Scegli il turno"><h3>' + esc(chi[1]) + '</h3><p class="tenue">' + GIORNI[o.giorno] + (adesso ? ', adesso ' + esc(casellaDetta(adesso)) : '') + '</p>' +
+        '<button type="button" class="interruttore" data-fai="tutta" aria-pressed="' + !!o.tutta + '">Stesso turno per tutta la settimana</button>' +
+        '<div class="griglia">' + o.rep.turni.map(function (c) { return '<button type="button" class="ora" data-cella="' + c + '" aria-pressed="' + (c === adesso) + '">' + esc(casellaDetta(c)).replace(' · ', '<small>') + (c.indexOf('+') > 0 ? '</small>' : '') + '</button>'; }).join('') +
+        o.rep.assenze.map(function (a) { return '<button type="button" class="ora assenza" data-cella="s:' + esc(a[0]) + '" aria-pressed="' + (adesso === 's:' + a[0]) + '">' + esc(a[1]) + '</button>'; }).join('') +
+        '<button type="button" class="ora piano" data-cella="">Lascia vuoto</button><button type="button" class="ora piano" data-fai="a-mano">Altro orario</button></div>' +
+        (o.aMano ? '<div class="ore-a-mano"><div><label for="e1">Entra</label>' + tendina('e1') + '</div><div><label for="u1">Esce</label>' + tendina('u1') + '</div>' +
+          '<div><label for="e2">Rientra, se è spezzato</label>' + tendina('e2', true) + '</div><div><label for="u2">Esce</label>' + tendina('u2', true) + '</div></div>' +
+          '<button type="button" class="bt intero" data-fai="metti-a-mano" style="margin-top:14px">Metti questo orario</button>' : '') +
+        '</div></div>';
+    }
+    pagina.innerHTML = html;
+    if (o.aMano) { document.getElementById('e1').value = '8:00'; document.getElementById('u1').value = '14:00'; }
+  }
+  function metti(c) {
+    (o.tutta ? [0, 1, 2, 3, 4, 5, 6] : [o.giorno]).forEach(function (g) { o.turni[o.foglio][g] = c; });
+    o.foglio = null; o.aMano = false; o.tutta = false; salvaBozza(); ridisegna();
+  }
+  function due(t) { var p = t.split(':'); return ('0' + p[0]).slice(-2) + ':' + p[1]; }
+  function mandaOrario() {
+    var n = vuote();
+    if (n && !o.conferma) { o.conferma = true; return pulsanti((n === 1 ? 'C’è una casella vuota' : 'Ci sono ' + n + ' caselle vuote') + '. Tocca ancora per mandare lo stesso.'); }
+    var bottone = barra.querySelector('[data-fai=avanti]');
+    bottone.disabled = true; bottone.textContent = 'Invio…';
+    chiama('orario-manda', { settimana: o.settimana, turni: o.turni }).then(function (x) {
+      if (x.fuori) return fuori(x.errore);
+      if (!x.ok) throw new Error(x.errore || 'Non riuscito. Riprova.');
+      var ora = new Date(), scelta = settimane().filter(function (s) { return s.t === o.settimana; })[0];
+      var ultima = { cosa: 'Orario ' + o.rep.nome, quando: scelta ? scelta.nome + ', ' + scelta.giorni : o.settimana, inviata: ora.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) + ' alle ' + ora.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) };
+      var elenco = passate(); elenco.unshift(ultima); ricordo('ingrid-passate', JSON.stringify(elenco.slice(0, 12)));
+      passo = 8;
+      pagina.innerHTML = '<h1>Orario inviato</h1>' + biglietto([['Cosa', ultima.cosa], ['Quando', ultima.quando]], 'nuovo', d.nome, 'Compilato da') +
+        '<p class="tenue" style="margin-top:16px">Il direttore lo trova in InGrid accanto alla griglia del reparto. Se devi cambiare qualcosa, correggilo e mandalo di nuovo: vale l’ultimo.</p>';
+      pulsanti(); window.scrollTo(0, 0);
+    }).catch(function (x) { pulsanti(x.message); });
+  }
+  function apriOrario(bottone) {
+    bottone.disabled = true;
+    chiama('orario-apri').then(function (x) {
+      if (x.fuori) return fuori(x.errore);
+      if (!x.ok) throw new Error(x.errore || 'Non riuscito. Riprova.');
+      o = { rep: x.reparto, giorno: 0, foglio: null, aMano: false, tutta: false, conferma: false };
+      apriSettimana(settimane()[1].t);
+      vai(7);
+    }).catch(function (x) { bottone.disabled = false; bottone.textContent = x.message; });
+  }
+
+  function altro() { return (r.motivo || '').toLowerCase() === 'altro'; }
+  function manca() {
+    if (passo === 1) return r.s ? '' : 'Scegli cosa ti serve';
+    if (passo === 2) {
+      var k = r.s.k;
+      return (k === 'fine' || k === 'inizio') && !r.ora ? 'Scegli l’ora' : k === 'cambio' && !r.collega ? 'Scegli il collega' : !r.giorno ? 'Scegli il giorno' : r.piu && k !== 'cambio' && !r.fino ? 'Scegli fino a che giorno' : '';
+    }
+    if (passo === 3) return !r.motivo ? 'Scegli il motivo' : altro() && !r.nota.trim() ? 'Scrivi il motivo' : '';
+    if (passo === 5) return f.dati ? '' : 'Scegli la foto';
+    return '';
+  }
+  function pulsanti(errore) {
+    if (passo === 0) { barra.hidden = true; return; }
+    barra.hidden = false;
+    if (passo === 4) { barra.innerHTML = '<div><button type="button" class="bt piano" data-fai="casa">Fine</button><button type="button" class="bt" data-fai="nuova">Un’altra richiesta</button></div>'; return; }
+    if (passo === 8) { barra.innerHTML = '<div><button type="button" class="bt piano" data-fai="casa">Fine</button><button type="button" class="bt" data-fai="riapri-orario">Correggi</button></div>'; return; }
+    if (passo === 7) {
+      barra.innerHTML = (errore ? '<p role="alert">' + esc(errore) + '</p>' : '') + '<div><button type="button" class="bt piano" data-fai="casa">Esci</button>' +
+        '<button type="button" class="bt" data-fai="avanti">Manda al direttore</button></div>';
+      return;
+    }
+    if (passo === 6) { barra.innerHTML = '<div><button type="button" class="bt piano" data-fai="casa">Fine</button><button type="button" class="bt" data-fai="foto">Un’altra foto</button></div>'; return; }
+    if (passo === 5) {
+      barra.innerHTML = (errore ? '<p role="alert">' + esc(errore) + '</p>' : '') + '<div><button type="button" class="bt piano" data-fai="casa">Annulla</button>' +
+        '<button type="button" class="bt" data-fai="avanti"' + (manca() ? ' disabled' : '') + '>Invia la foto</button></div>';
+      return;
+    }
+    barra.innerHTML = (errore ? '<p role="alert">' + esc(errore) + '</p>' : '') + '<div><button type="button" class="bt piano" data-fai="indietro">' + (passo === 1 ? 'Annulla' : 'Indietro') + '</button>' +
+      '<button type="button" class="bt" data-fai="avanti"' + (manca() ? ' disabled' : '') + '>' + (passo === 3 ? 'Invia la richiesta' : 'Avanti') + '</button></div>';
+  }
+  function disegna() {
+    passi.hidden = passo < 1 || passo > 3;
+    Array.prototype.forEach.call(passi.children, function (i, n) { i.className = n < passo ? 'fatto' : ''; });
+    (passo === 7 ? passoOrario : passo === 5 ? passoFoto : [casa, passoCosa, passoQuando, passoPerche][passo])();
+    pulsanti();
+  }
+  function vai(n) { passo = n; disegna(); window.scrollTo(0, 0); }
+  function ridisegna() { var y = window.scrollY, x = (pagina.querySelector('.giorni') || {}).scrollLeft || 0; disegna(); var s = pagina.querySelector('.giorni'); if (s) s.scrollLeft = x; window.scrollTo(0, y); }
+
+  function invia() {
+    var dati = { cosa: r.s.k, testo: r.s.k === 'altro' ? r.s.t : '', ora: r.ora, collega: r.collega, giorno: r.giorno, fino: r.piu && r.s.k !== 'cambio' ? r.fino : '', motivo: r.motivo, nota: r.nota.trim() };
+    var bottone = barra.querySelector('[data-fai=avanti]');
+    bottone.disabled = true; bottone.textContent = 'Invio…';
+    chiama('chiedi', dati).then(function (x) {
+      if (x.fuori) return fuori(x.errore);
+      if (!x.ok) throw new Error(x.errore || 'Non riuscito. Riprova.');
+      var ora = new Date();
+      var ultima = { cosa: cosaDetta(r), quando: quandoDetto(r), motivo: r.motivo + (r.nota.trim() && !altro() ? ', ' + r.nota.trim() : altro() ? ': ' + r.nota.trim() : ''),
+        inviata: ora.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) + ' alle ' + ora.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) };
+      var elenco = passate(); elenco.unshift(ultima); ricordo('ingrid-passate', JSON.stringify(elenco.slice(0, 12)));
+      passo = 4; passi.hidden = true; inviata(ultima); pulsanti(); window.scrollTo(0, 0);
+    }).catch(function (x) { pulsanti(x.message); });
+  }
+
+  document.addEventListener('click', function (e) {
+    // Toccare fuori dal foglio dei turni lo chiude.
+    if (o && o.foglio && e.target.dataset && e.target.dataset.chiudi) { o.foglio = null; o.aMano = false; o.tutta = false; return ridisegna(); }
+    var b = e.target.closest('button');
+    if (!b || !d) return;
+    var q = b.dataset;
+    if (q.fai === 'orario') return apriOrario(b);
+    if (q.fai === 'riapri-orario') return vai(7);
+    if (passo === 7) {
+      if (q.os) { apriSettimana(q.os); return ridisegna(); }
+      if (q.og !== undefined) { o.giorno = Number(q.og); return ridisegna(); }
+      if (q.chi) { o.foglio = Number(q.chi); o.aMano = false; o.tutta = false; return ridisegna(); }
+      if (q.cella !== undefined) return metti(q.cella);
+      if (q.fai === 'tutta') { o.tutta = !o.tutta; return ridisegna(); }
+      if (q.fai === 'a-mano') { o.aMano = true; return ridisegna(); }
+      if (q.fai === 'metti-a-mano') {
+        var v = function (n) { return document.getElementById(n).value; }, e1 = v('e1'), u1 = v('u1'), e2 = v('e2'), u2 = v('u2');
+        if (due(u1) <= due(e1) || (e2 || u2) && (!e2 || !u2 || due(e2) < due(u1) || due(u2) <= due(e2))) return;
+        return metti(due(e1) + '-' + due(u1) + (e2 ? '+' + due(e2) + '-' + due(u2) : ''));
+      }
+      if (q.fai === 'come-ieri') { if (o.giorno) { Object.keys(o.turni).forEach(function (k) { o.turni[k][o.giorno] = o.turni[k][o.giorno - 1]; }); salvaBozza(); } return ridisegna(); }
+      if (q.fai === 'svuota') { if (window.confirm('Svuotare tutta la settimana?')) { Object.keys(o.turni).forEach(function (k) { o.turni[k] = ['', '', '', '', '', '', '']; }); salvaBozza(); } return ridisegna(); }
+      if (q.fai === 'avanti') return mandaOrario();
+    }
+    if (q.fai === 'installa') { if (chiedeInstallazione) { chiedeInstallazione.prompt(); chiedeInstallazione = null; disegna(); } return; }
+    if (q.fai === 'nuova') { r = { s: null, ora: '', collega: 0, collegaNome: '', giorno: '', piu: false, fino: '', motivo: '', nota: '' }; return vai(1); }
+    if (q.fai === 'casa') return vai(0);
+    if (q.fai === 'foto') { f = { settimana: (f && f.settimana) || settimane()[1].t, dati: '', url: '' }; return vai(5); }
+    if (q.settimana) { f.settimana = q.settimana; return ridisegna(); }
+    if (q.fai === 'avanti' && passo === 5) { if (!manca()) inviaFoto(); return; }
+    if (q.fai === 'indietro') return vai(passo - 1);
+    if (q.fai === 'avanti') { if (manca()) return; return passo === 3 ? invia() : vai(passo + 1); }
+    if (q.vai) return vai(Number(q.vai));
+    if (q.cosa !== undefined) { var s = scelte[Number(q.cosa)]; if (r.s !== s) { r.s = s; r.ora = ''; r.collega = 0; r.collegaNome = ''; } return vai(2); } // scelto: si va avanti da soli
+    if (q.ora) { r.ora = q.ora; return ridisegna(); }
+    if (q.collega) { r.collega = Number(q.collega); r.collegaNome = b.textContent; return ridisegna(); }
+    if (q.giorno) { r.giorno = q.giorno; if (r.fino && r.fino < r.giorno) r.fino = ''; return ridisegna(); }
+    if (q.fino) { r.fino = q.fino; return ridisegna(); }
+    if (q.fai === 'piu') { r.piu = !r.piu; if (!r.piu) r.fino = ''; return ridisegna(); }
+    if (q.motivo !== undefined) { r.motivo = d.motivi[Number(q.motivo)]; return ridisegna(); }
+  });
+
+  function apri(nuova) {
+    d = nuova;
+    document.getElementById('negozio').textContent = d.negozio;
+    scelte = d.tipi.map(function (k) { return { k: k, t: TIPI[k] }; }).filter(function (s) { return s.t && (s.k !== 'cambio' || d.colleghi.length); })
+      .concat(d.extra.map(function (t) { return { k: 'altro', t: t }; }));
+  }
+
+  if (!SCRIPT || SCRIPT.indexOf('@@') === 0) { pagina.innerHTML = '<p class="vuoto tenue">L’app non è ancora pronta.</p>'; return; }
+  if (!accesso) { senzaAccesso(); return; }
+  // Subito quello che il telefono ricorda, poi quello fresco.
+  try { var vecchia = JSON.parse(ricordo('ingrid-scheda') || 'null'); if (vecchia && vecchia.di === accesso) { apri(vecchia.d); disegna(); } } catch (x) { /* si aspetta la rete */ }
+  chiama('entra').then(function (x) {
+    if (x.fuori) return fuori(x.errore);
+    if (!x.ok) throw new Error(x.errore || 'Non riuscito. Riprova.');
+    ricordo('ingrid-scheda', JSON.stringify({ di: accesso, d: x }));
+    var prima = !d;
+    // Se sta già compilando non gli si rifà la pagina sotto le dita.
+    if (prima || passo === 0) { apri(x); disegna(); }
+  }).catch(function (x) {
+    if (!d) pagina.innerHTML = '<div class="vuoto"><b>' + esc(x.message) + '</b><button type="button" class="bt intero" onclick="location.reload()">Riprova</button></div>';
+  });
+})();
+</script>
+</body>
+</html>
