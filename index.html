@@ -104,6 +104,9 @@ p{margin:0 0 12px}
 .bt{flex:1;min-height:54px;border:0;border-radius:12px;background:var(--rosso);color:#fff;font:600 20px/1 Barlow,system-ui,sans-serif;padding:0 16px}
 .bt:active{background:var(--rosso-scuro)}
 .bt[disabled]{opacity:.45}
+.bt.intero[disabled]{background:var(--tenue);border-color:var(--tenue);box-shadow:none;opacity:.55}
+.chiuso{margin:10px 2px 0;font-size:15px;color:var(--tenue);text-align:center}
+.chiuso b{color:var(--testo);display:block}
 .bt.piano{flex:0 0 auto;background:transparent;color:var(--testo);border:2px solid var(--riga)}
 .bt.intero{display:block;width:100%;margin-top:6px}
 .installa{display:flex;align-items:center;gap:12px;background:var(--inchiostro);color:#fff;border-radius:14px;padding:14px;margin-bottom:16px;font-size:14px}
@@ -264,7 +267,7 @@ p{margin:0 0 12px}
     var e = passate();
     var html = riquadroInstalla() + '<h1>Ciao ' + esc(d.nome.split(' ').slice(-1)[0]) + '</h1>' + (d.testo ? '<p class="segnale">' + esc(d.testo) + '</p>' : '');
     html += d.aperto ? '<button type="button" class="bt intero" data-fai="nuova">Nuova richiesta</button>'
-      : '<div class="vuoto"><b>In questo periodo non si accettano richieste</b><p class="tenue">Quando riaprono, le fai da qui.</p></div>';
+      : '<button type="button" class="bt intero" disabled>Nuova richiesta</button><p class="chiuso"><b>Al momento non si accettano richieste.</b> Quando riaprono, il pulsante torna attivo.</p>';
     if (d.reparto) html += '<button type="button" class="bt piano intero" data-fai="orario" style="margin-top:10px">Compila l’orario del reparto</button>';
     if (d.foto) html += '<button type="button" class="bt piano intero" data-fai="foto" style="margin-top:10px">Manda la foto dell’orario</button>';
     html += '<h2>Le tue richieste<small>' + (e.length ? 'La risposta del direttore ti arriva su WhatsApp. Una richiesta vale solo quando la vedi nell’orario pubblicato. Passato il giorno, da qui spariscono da sole.' : 'Qui trovi quelle che mandi da questo telefono.') + '</small></h2>';
