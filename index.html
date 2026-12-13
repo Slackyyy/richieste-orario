@@ -115,6 +115,7 @@ p{margin:0 0 12px}
 .benvenuto p{font-size:18px;color:var(--tenue);margin:8px 0 26px}
 .benvenuto ol{text-align:left;font-size:17px;line-height:1.5;padding-left:24px;margin:0 6px}
 .benvenuto li{margin-bottom:10px}
+.condividi{width:22px;height:22px;vertical-align:-5px;color:#0a84ff}
 .installa{display:flex;align-items:center;gap:12px;background:var(--inchiostro);color:#fff;border-radius:14px;padding:14px;margin-bottom:16px;font-size:14px}
 .installa b{display:block;font:600 18px/1.15 Barlow,system-ui,sans-serif;margin-bottom:2px}
 .installa button{flex:0 0 auto;min-height:44px;border:0;border-radius:10px;background:#fff;color:var(--inchiostro);font:600 17px/1 Barlow,system-ui,sans-serif;padding:0 16px}
@@ -227,7 +228,7 @@ p{margin:0 0 12px}
   window.addEventListener('appinstalled', function () { installata = true; if (passo === 0 && d) disegna(); });
   function riquadroInstalla() {
     if (installata) return '';
-    if (iPhone) return '<div class="installa"><div><b>Metti Richieste Orario sul telefono</b>Tocca «Condividi», il quadrato con la freccia in basso, e poi «Aggiungi alla schermata Home».</div></div>';
+    if (iPhone) return '<div class="installa"><div><b>Metti Richieste Orario sul telefono</b>Tocca «Condividi», il quadrato con la freccia verso l’alto nella barra in fondo, e poi «Aggiungi alla schermata Home».</div></div>';
     if (!chiedeInstallazione) return '';
     return '<div class="installa"><div><b>Metti Richieste Orario sul telefono</b>Così non ti serve più il link.</div><button type="button" data-fai="installa">Installa</button></div>';
   }
@@ -274,7 +275,7 @@ p{margin:0 0 12px}
   function primaVolta() {
     if (installata || ricordo('ingrid-senza-app') || !(iPhone || chiedeInstallazione)) return false;
     pagina.innerHTML = '<div class="benvenuto"><img src="icon-192.png" alt=""><h1>Metti Richieste Orario sul telefono</h1><p>Così non ti serve più il link.</p>' +
-      (iPhone ? '<ol><li>Tocca <b>Condividi</b>: il quadrato con la freccia, in basso.</li><li>Scegli <b>Aggiungi alla schermata Home</b>.</li><li>Apri l’app dalla nuova icona.</li></ol>' +
+      (iPhone ? '<ol><li>Tocca <b>Condividi</b> <svg class="condividi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>: è il quadrato con la freccia verso l’alto, nella barra in fondo allo schermo. Se non lo vedi, tocca prima i tre puntini.</li><li>Scegli <b>Aggiungi alla schermata Home</b>.</li><li>Apri l’app dalla nuova icona.</li></ol>' +
           '<button type="button" class="collegamento-info" data-fai="senza-app">Non ci riesco: continua da qui</button>'
         : '<button type="button" class="bt intero" data-fai="installa">Installa</button>') + '</div>';
     barra.hidden = true;
