@@ -1,0 +1,26 @@
+# Mette in linea la pagina di «Richieste Orario» a ogni modifica.
+# Sta nel repository della pagina (.github/workflows/pagina.yml): ce lo copia strumenti/pagina-richieste.sh.
+name: Pagina
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pagina
+  cancel-in-progress: true
+jobs:
+  pubblica:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - uses: actions/deploy-pages@v4
