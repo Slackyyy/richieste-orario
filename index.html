@@ -109,6 +109,12 @@ p{margin:0 0 12px}
 .chiuso b{color:var(--testo);display:block}
 .bt.piano{flex:0 0 auto;background:transparent;color:var(--testo);border:2px solid var(--riga)}
 .bt.intero{display:block;width:100%;margin-top:6px}
+.benvenuto{text-align:center;padding-top:8vh}
+.benvenuto img{width:112px;height:112px;border-radius:26px;box-shadow:var(--ombra)}
+.benvenuto h1{margin-top:22px}
+.benvenuto p{font-size:18px;color:var(--tenue);margin:8px 0 26px}
+.benvenuto ol{text-align:left;font-size:17px;line-height:1.5;padding-left:24px;margin:0 6px}
+.benvenuto li{margin-bottom:10px}
 .installa{display:flex;align-items:center;gap:12px;background:var(--inchiostro);color:#fff;border-radius:14px;padding:14px;margin-bottom:16px;font-size:14px}
 .installa b{display:block;font:600 18px/1.15 Barlow,system-ui,sans-serif;margin-bottom:2px}
 .installa button{flex:0 0 auto;min-height:44px;border:0;border-radius:10px;background:#fff;color:var(--inchiostro);font:600 17px/1 Barlow,system-ui,sans-serif;padding:0 16px}
@@ -263,7 +269,19 @@ p{margin:0 0 12px}
   }
   function domenicaDi(lunedi) { var p = String(lunedi || '').split('-'); return p.length === 3 ? iso(new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]) + 6)) : ''; }
 
+  // La prima volta, aperta dal link: solo l'invito a metterla sul telefono, nient'altro.
+  // Vale dove si può installare davvero (Android col suo pulsante, iPhone a mano); altrove si entra e basta.
+  function primaVolta() {
+    if (installata || ricordo('ingrid-senza-app') || !(iPhone || chiedeInstallazione)) return false;
+    pagina.innerHTML = '<div class="benvenuto"><img src="icon-192.png" alt=""><h1>Metti Richieste Orario sul telefono</h1><p>Così non ti serve più il link.</p>' +
+      (iPhone ? '<ol><li>Tocca <b>Condividi</b>: il quadrato con la freccia, in basso.</li><li>Scegli <b>Aggiungi alla schermata Home</b>.</li><li>Apri l’app dalla nuova icona.</li></ol>' +
+          '<button type="button" class="collegamento-info" data-fai="senza-app">Non ci riesco: continua da qui</button>'
+        : '<button type="button" class="bt intero" data-fai="installa">Installa</button>') + '</div>';
+    barra.hidden = true;
+    return true;
+  }
   function casa() {
+    if (primaVolta()) return;
     var e = passate();
     var html = riquadroInstalla() + '<h1>Ciao ' + esc(d.nome.split(' ').slice(-1)[0]) + '</h1>' + (d.testo ? '<p class="segnale">' + esc(d.testo) + '</p>' : '');
     html += d.aperto ? '<button type="button" class="bt intero" data-fai="nuova">Nuova richiesta</button>'
@@ -570,6 +588,7 @@ p{margin:0 0 12px}
       if (q.fai === 'svuota') { if (window.confirm('Svuotare tutta la settimana?')) { Object.keys(o.turni).forEach(function (k) { o.turni[k] = ['', '', '', '', '', '', '']; }); salvaBozza(); } return ridisegna(); }
       if (q.fai === 'avanti') return mandaOrario();
     }
+    if (q.fai === 'senza-app') { ricordo('ingrid-senza-app', '1'); return disegna(); }
     if (q.fai === 'installa') { if (chiedeInstallazione) { chiedeInstallazione.prompt(); chiedeInstallazione = null; disegna(); } return; }
     if (q.fai === 'nuova') { r = { s: null, ora: '', collega: 0, collegaNome: '', giorno: '', piu: false, fino: '', motivo: '', nota: '' }; return vai(1); }
     if (q.fai === 'casa') return vai(0);
