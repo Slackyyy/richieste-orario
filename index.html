@@ -105,6 +105,7 @@ p{margin:0 0 12px}
 .carica input{position:absolute;opacity:0;width:1px;height:1px}
 .scatto{display:block;max-width:100%;max-height:44vh;margin:0 auto 10px;border-radius:14px;box-shadow:var(--ombra)}
 .carica.piccola{min-height:54px;font-size:18px}
+.due-foto{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 /* L'orario del reparto. */
 .tre{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .tre button{min-height:58px;padding:6px 4px;background:var(--carta);border:2px solid transparent;border-radius:12px;box-shadow:var(--ombra);font:600 17px/1.1 Barlow,system-ui,sans-serif}
@@ -147,7 +148,7 @@ p{margin:0 0 12px}
   var pagina = document.getElementById('pagina'), barra = document.getElementById('barra'), passi = document.getElementById('passi');
   var iPhone = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var installata = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
-  var TIPI = { libero: 'Il giorno libero', fine: 'Finire entro una certa ora', inizio: 'Iniziare da una certa ora in poi', spezzato: 'Il turno spezzato', cambio: 'Cambio turno con un collega' };
+  var TIPI = { libero: 'Il giorno libero', fine: 'Finire entro una certa ora', inizio: 'Iniziare da una certa ora in poi', spezzato: 'Il turno spezzato' };
 
   function ricordo(chiave, valore) {
     try {
@@ -273,7 +274,7 @@ p{margin:0 0 12px}
   function passoQuando() {
     var k = r.s.k, html = bigliettoInCorso();
     if (k === 'fine' || k === 'inizio') {
-      html += '<h2>' + (k === 'fine' ? 'Entro che ora devi finire' : 'Da che ora puoi iniziare') + '</h2><div class="griglia">' + (k === 'fine' ? ore(12, 21) : ore(9, 18)).map(function (o) {
+      html += '<h2>' + (k === 'fine' ? 'Entro che ora devi finire' : 'Da che ora puoi iniziare') + '</h2><div class="griglia">' + ore(8, 21.5).map(function (o) {
         return '<button type="button" class="ora" data-ora="' + o + '" aria-pressed="' + (r.ora === o) + '">' + o + '</button>';
       }).join('') + '</div>';
     }
@@ -318,8 +319,11 @@ p{margin:0 0 12px}
       '<h2>Per quale settimana</h2><div class="scelte">' + settimane().map(function (s) {
         return '<button type="button" class="scelta" data-settimana="' + s.t + '" aria-pressed="' + (f.settimana === s.t) + '"><span>' + s.nome + '<small style="display:block;color:var(--tenue);font-size:14px">' + s.giorni + '</small></span></button>';
       }).join('') + '</div><h2>La foto</h2>' + (f.url ? '<img class="scatto" src="' + f.url + '" alt="La foto scelta">' : '') +
-      '<label class="carica' + (f.url ? ' piccola' : '') + '"><input type="file" accept="image/*" id="scatto">' + (f.url ? 'Cambia foto' : 'Scatta o scegli la foto') + '</label>';
-    document.getElementById('scatto').addEventListener('change', function (e) { if (e.target.files && e.target.files[0]) rimpicciolisci(e.target.files[0]); });
+      '<div class="due-foto"><label class="carica' + (f.url ? ' piccola' : '') + '"><input type="file" accept="image/*" capture="environment" id="scatto">' + (f.url ? 'Scatta di nuovo' : 'Scatta la foto') + '</label>' +
+      '<label class="carica' + (f.url ? ' piccola' : '') + '"><input type="file" accept="image/*" id="galleria">' + (f.url ? 'Scegline un’altra' : 'Scegli dalla galleria') + '</label></div>';
+    ['scatto', 'galleria'].forEach(function (quale) {
+      document.getElementById(quale).addEventListener('change', function (e) { if (e.target.files && e.target.files[0]) rimpicciolisci(e.target.files[0]); });
+    });
   }
   // La foto si rimpicciolisce sul telefono: parte in fretta anche con poca rete e resta leggibile.
   function rimpicciolisci(file) {
