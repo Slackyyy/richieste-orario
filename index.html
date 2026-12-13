@@ -28,6 +28,13 @@ button{cursor:pointer}
 .testata{background:var(--inchiostro);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 18px 12px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .testata b{font:600 24px/1 Barlow,system-ui,sans-serif;letter-spacing:.01em;white-space:nowrap}
 .testata b small{display:block;font:500 12px/1 system-ui,sans-serif;letter-spacing:0;color:#b9c5d6;margin-top:5px}
+.nome-app{background:none;border:0;padding:0;margin:0;color:inherit;text-align:left;cursor:pointer}
+.info{text-align:center;padding-top:26px}
+.info img{width:92px;height:92px;border-radius:22px;box-shadow:var(--ombra)}
+.info h3{margin-top:14px}
+.info h3 small{display:block;font:500 14px/1.3 system-ui,sans-serif;color:var(--tenue);margin-top:4px}
+.info p{margin:14px 0 18px;font-size:16px}
+.collegamento-info{display:block;margin:28px auto 0;background:none;border:0;color:var(--tenue);font-size:14px;text-decoration:underline;padding:10px;cursor:pointer}
 .testata b small i{font-style:normal;color:#fabe14;font-weight:700}
 .testata span{font-size:13px;color:#b9c5d6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .passi{display:flex;gap:6px;padding:0 18px 12px;background:var(--inchiostro)}
@@ -137,7 +144,7 @@ p{margin:0 0 12px}
 </style>
 </head>
 <body>
-<header><div class="testata"><b>Richieste Orario<small>by <i>InGrid</i></small></b><span id="negozio"></span></div><div class="passi" id="passi" hidden><i></i><i></i><i></i></div></header>
+<header><div class="testata"><button type="button" class="nome-app" data-info="1" aria-label="Informazioni sull’app"><b>Richieste Orario<small>by <i>InGrid</i></small></b></button><span id="negozio"></span></div><div class="passi" id="passi" hidden><i></i><i></i><i></i></div></header>
 <main id="pagina"><p class="vuoto tenue">Un attimo…</p></main>
 <div class="barra" id="barra" hidden></div>
 <script src="config.js"></script>
@@ -248,8 +255,20 @@ p{margin:0 0 12px}
     if (d.foto) html += '<button type="button" class="bt piano intero" data-fai="foto" style="margin-top:10px">Manda la foto dell’orario</button>';
     html += '<h2>Le tue richieste<small>' + (e.length ? 'La risposta del direttore ti arriva su WhatsApp. Una richiesta vale solo quando la vedi nell’orario pubblicato.' : 'Qui trovi quelle che mandi da questo telefono.') + '</small></h2>';
     if (e.length) html += '<div class="pila">' + e.map(function (x) { return biglietto([['Cosa', x.cosa], ['Quando', x.quando], ['Inviata', x.inviata]], 'vecchio'); }).join('') + '</div>';
+    html += '<button type="button" class="collegamento-info" data-info="1">Informazioni sull’app</button>';
     pagina.innerHTML = html;
     barra.hidden = true;
+  }
+  // Le informazioni: chi ha fatto l'app. Si aprono dal nome in alto o dal fondo della prima schermata.
+  function informazioni(apri) {
+    var c = document.getElementById('info');
+    if (c) c.parentNode.removeChild(c);
+    if (!apri) return;
+    c = document.createElement('div'); c.id = 'info'; c.className = 'velo'; c.dataset.chiudiInfo = '1';
+    c.innerHTML = '<div class="foglio info" role="dialog" aria-label="Informazioni sull’app"><img src="icon-192.png" alt="">' +
+      '<h3>Richieste Orario<small>by InGrid</small></h3><p>Ideata e sviluppata da<br><b>Antonio Buono</b></p>' +
+      '<button type="button" class="bt piano intero" data-chiudi-info="1">Chiudi</button></div>';
+    document.body.appendChild(c);
   }
 
   function passoCosa() {
@@ -503,6 +522,8 @@ p{margin:0 0 12px}
   }
 
   document.addEventListener('click', function (e) {
+    if (e.target.closest('[data-info]')) return informazioni(true);
+    if (e.target.dataset && e.target.dataset.chiudiInfo) return informazioni(false);
     // Toccare fuori dal foglio dei turni lo chiude.
     if (o && o.foglio && e.target.dataset && e.target.dataset.chiudi) { o.foglio = null; o.aMano = false; o.tutta = false; return ridisegna(); }
     var b = e.target.closest('button');
