@@ -69,6 +69,8 @@ p{margin:0 0 12px}
 .pila .biglietto{box-shadow:none;border:1px solid var(--riga)}
 .pila .voci{padding-top:10px}
 .pila .voce:first-child{padding-right:104px}
+.passata{position:relative}
+.togli{position:absolute;right:8px;bottom:6px;background:none;border:0;color:var(--tenue);font-size:14px;text-decoration:underline;padding:8px;cursor:pointer}
 .timbro{top:14px}
 
 /* Le scelte. */
@@ -244,7 +246,19 @@ p{margin:0 0 12px}
   }
 
   // ---------- le schermate ----------
-  function passate() { try { return JSON.parse(ricordo('ingrid-passate') || '[]'); } catch (x) { return []; } }
+  // Le richieste mandate da questo telefono. Quelle di un giorno già passato si tolgono da sole.
+  function passate() {
+    var tutte = [];
+    try { tutte = JSON.parse(ricordo('ingrid-passate') || '[]'); } catch (x) { /* si riparte */ }
+    var oggi = iso(new Date()), vive = tutte.filter(function (x) { return !x.fine || x.fine >= oggi; });
+    if (vive.length !== tutte.length) ricordo('ingrid-passate', JSON.stringify(vive));
+    return vive;
+  }
+  function ricordaPassata(ultima, fine) {
+    ultima.fine = fine || '';
+    var elenco = passate(); elenco.unshift(ultima); ricordo('ingrid-passate', JSON.stringify(elenco.slice(0, 12)));
+  }
+  function domenicaDi(lunedi) { var p = String(lunedi || '').split('-'); return p.length === 3 ? iso(new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]) + 6)) : ''; }
 
   function casa() {
     var e = passate();
@@ -253,8 +267,10 @@ p{margin:0 0 12px}
       : '<div class="vuoto"><b>In questo periodo non si accettano richieste</b><p class="tenue">Quando riaprono, le fai da qui.</p></div>';
     if (d.reparto) html += '<button type="button" class="bt piano intero" data-fai="orario" style="margin-top:10px">Compila l’orario del reparto</button>';
     if (d.foto) html += '<button type="button" class="bt piano intero" data-fai="foto" style="margin-top:10px">Manda la foto dell’orario</button>';
-    html += '<h2>Le tue richieste<small>' + (e.length ? 'La risposta del direttore ti arriva su WhatsApp. Una richiesta vale solo quando la vedi nell’orario pubblicato.' : 'Qui trovi quelle che mandi da questo telefono.') + '</small></h2>';
-    if (e.length) html += '<div class="pila">' + e.map(function (x) { return biglietto([['Cosa', x.cosa], ['Quando', x.quando], ['Inviata', x.inviata]], 'vecchio'); }).join('') + '</div>';
+    html += '<h2>Le tue richieste<small>' + (e.length ? 'La risposta del direttore ti arriva su WhatsApp. Una richiesta vale solo quando la vedi nell’orario pubblicato. Passato il giorno, da qui spariscono da sole.' : 'Qui trovi quelle che mandi da questo telefono.') + '</small></h2>';
+    if (e.length) html += '<div class="pila">' + e.map(function (x, n) {
+      return '<div class="passata">' + biglietto([['Cosa', x.cosa], ['Quando', x.quando], ['Inviata', x.inviata]], 'vecchio') + '<button type="button" class="togli" data-togli="' + n + '" aria-label="Togli dall’elenco">Togli</button></div>';
+    }).join('') + '</div>';
     html += '<button type="button" class="collegamento-info" data-info="1">Informazioni sull’app</button>';
     pagina.innerHTML = html;
     barra.hidden = true;
@@ -372,7 +388,7 @@ p{margin:0 0 12px}
       if (!x.ok) throw new Error(x.errore || 'Non riuscito. Riprova.');
       var ora = new Date(), scelta = settimane().filter(function (s) { return s.t === f.settimana; })[0];
       var ultima = { cosa: 'Foto dell’orario', quando: scelta ? scelta.nome + ', ' + scelta.giorni : '', inviata: ora.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) + ' alle ' + ora.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) };
-      var elenco = passate(); elenco.unshift(ultima); ricordo('ingrid-passate', JSON.stringify(elenco.slice(0, 12)));
+      ricordaPassata(ultima, domenicaDi(f.settimana));
       passo = 6;
       pagina.innerHTML = '<h1>Foto inviata</h1>' + biglietto([['Cosa', ultima.cosa], ['Quando', ultima.quando]], 'nuovo', d.nome, 'Mandata da') +
         '<p class="tenue" style="margin-top:16px">Se l’orario è su più fogli, manda una foto per foglio.</p>';
@@ -449,7 +465,7 @@ p{margin:0 0 12px}
       if (!x.ok) throw new Error(x.errore || 'Non riuscito. Riprova.');
       var ora = new Date(), scelta = settimane().filter(function (s) { return s.t === o.settimana; })[0];
       var ultima = { cosa: 'Orario ' + o.rep.nome, quando: scelta ? scelta.nome + ', ' + scelta.giorni : o.settimana, inviata: ora.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) + ' alle ' + ora.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) };
-      var elenco = passate(); elenco.unshift(ultima); ricordo('ingrid-passate', JSON.stringify(elenco.slice(0, 12)));
+      ricordaPassata(ultima, domenicaDi(o.settimana));
       passo = 8;
       pagina.innerHTML = '<h1>Orario inviato</h1>' + biglietto([['Cosa', ultima.cosa], ['Quando', ultima.quando]], 'nuovo', d.nome, 'Compilato da') +
         '<p class="tenue" style="margin-top:16px">Il direttore lo trova in InGrid accanto alla griglia del reparto. Se devi cambiare qualcosa, correggilo e mandalo di nuovo: vale l’ultimo.</p>';
@@ -516,13 +532,17 @@ p{margin:0 0 12px}
       var ora = new Date();
       var ultima = { cosa: cosaDetta(r), quando: quandoDetto(r), motivo: r.motivo + (r.nota.trim() && !altro() ? ', ' + r.nota.trim() : altro() ? ': ' + r.nota.trim() : ''),
         inviata: ora.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) + ' alle ' + ora.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) };
-      var elenco = passate(); elenco.unshift(ultima); ricordo('ingrid-passate', JSON.stringify(elenco.slice(0, 12)));
+      ricordaPassata(ultima, dati.fino || dati.giorno);
       passo = 4; passi.hidden = true; inviata(ultima); pulsanti(); window.scrollTo(0, 0);
     }).catch(function (x) { pulsanti(x.message); });
   }
 
   document.addEventListener('click', function (e) {
     if (e.target.closest('[data-info]')) return informazioni(true);
+    var togli = e.target.closest('[data-togli]');
+    if (togli) { // solo dall'elenco sul telefono: al direttore la richiesta è già arrivata
+      var elenco = passate(); elenco.splice(Number(togli.dataset.togli), 1); ricordo('ingrid-passate', JSON.stringify(elenco)); return ridisegna();
+    }
     if (e.target.dataset && e.target.dataset.chiudiInfo) return informazioni(false);
     // Toccare fuori dal foglio dei turni lo chiude.
     if (o && o.foglio && e.target.dataset && e.target.dataset.chiudi) { o.foglio = null; o.aMano = false; o.tutta = false; return ridisegna(); }
