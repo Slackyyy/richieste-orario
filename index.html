@@ -490,7 +490,7 @@ p{margin:0 0 12px}
       '<h2>Tocco veloce<small>' + (attivo() ? 'Ora tocca le caselle che prendono «' + esc(casellaDetta(o.pennello) || 'vuoto') + '». Ritocca il turno per smettere.' : 'Scegli un turno qui sotto, poi tocca tutte le caselle che lo prendono.') + '</small></h2><div class="pennelli">' +
       turni.map(function (c) { return '<button type="button" class="pennello" data-pn="' + c + '" aria-pressed="' + (o.pennello === c) + '">' + esc(casellaDetta(c)) + '</button>'; }).join('') +
       o.rep.assenze.map(function (x) { return '<button type="button" class="pennello assenza" data-pn="s:' + esc(x[0]) + '" aria-pressed="' + (o.pennello === 's:' + x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') +
-      '<button type="button" class="pennello piano" data-pn="" aria-pressed="' + (o.pennello === '') + '">Vuoto</button><button type="button" class="pennello piano" data-fai="nuovo-turno">+ Orario nuovo</button></div>';
+      '<button type="button" class="pennello piano" data-pn="" aria-pressed="' + (o.pennello === '') + '">Vuoto</button><button type="button" class="pennello piano" data-fai="nuovo-turno">+ Orario nuovo</button>' + (mieiTurni().length ? '<button type="button" class="pennello piano" data-fai="togli-turni">Togli un turno</button>' : '') + '</div>';
     if (o.tabella) {
       html += '<div class="larga"><table class="tabella-turni"><thead><tr><th></th>' + GIORNI.map(function (g, k) { return '<th' + (k === 6 ? ' class="festa"' : '') + '>' + g.slice(0, 3) + ' ' + data(k) + '</th>'; }).join('') + '</tr></thead><tbody>' +
         o.rep.persone.map(function (p) {
@@ -508,7 +508,12 @@ p{margin:0 0 12px}
           return '<button type="button" class="riga-turno" data-chi="' + p[0] + '"><span>' + esc(p[1]) + '</span><b class="' + (!c ? 'niente' : c.indexOf('s:') === 0 ? 'assenza' : '') + '">' + (detta ? esc(detta) : 'da mettere') + '</b></button>';
         }).join('') + '</div>';
     }
-    if (o.aMano) {
+    if (o.togli) {
+      var miei = mieiTurni();
+      html += '<div class="velo" data-chiudi="1"><div class="foglio" role="dialog" aria-label="Togli un turno"><h3>Togli un turno</h3><p class="tenue">Qui ci sono i turni nuovi scritti da questo telefono. Quelli che arrivano da InGrid restano.</p><div class="turni" style="margin-top:10px">' +
+        miei.map(function (c) { return '<button type="button" class="riga-turno" data-via="' + c + '"><span>' + esc(casellaDetta(c)) + '</span><b class="niente">Togli</b></button>'; }).join('') +
+        (miei.length ? '' : '<p class="tenue">Non ce ne sono più.</p>') + '</div><button type="button" class="bt piano intero" data-fai="chiudi-togli" style="margin-top:14px">Fatto</button></div></div>';
+    } else if (o.aMano) {
       // L'orario nuovo si scrive a tocchi: entra, esce e, se è spezzato, rientra ed esce.
       var m = o.aMano, q = m.ore.length, corta = m.ore.map(oraCorta);
       var scritto = !q ? '– – –' : corta[0] + '–' + (corta[1] || '…') + (q > 2 ? ' · ' + corta[2] + '–' + (corta[3] || '…') : '');
@@ -628,7 +633,7 @@ p{margin:0 0 12px}
     }
     if (e.target.dataset && e.target.dataset.chiudiInfo) return informazioni(false);
     // Toccare fuori dal foglio dei turni lo chiude.
-    if (o && (o.foglio || o.aMano) && e.target.dataset && e.target.dataset.chiudi) { o.foglio = null; o.aMano = false; o.tutta = false; return ridisegna(); }
+    if (o && (o.foglio || o.aMano || o.togli) && e.target.dataset && e.target.dataset.chiudi) { o.togli = false; o.foglio = null; o.aMano = false; o.tutta = false; return ridisegna(); }
     var b = e.target.closest('button');
     if (!b || !d) return;
     var q = b.dataset;
@@ -639,6 +644,9 @@ p{margin:0 0 12px}
       if (q.og !== undefined) { o.giorno = Number(q.og); return ridisegna(); }
       if (q.vista) { o.tabella = q.vista === 'tabella'; ricordo('ingrid-vista-orario', q.vista); return ridisegna(); }
       if (q.pn !== undefined) { o.pennello = o.pennello === q.pn ? null : q.pn; return ridisegna(); }
+      if (q.fai === 'togli-turni') { o.togli = true; return ridisegna(); }
+      if (q.fai === 'chiudi-togli') { o.togli = false; return ridisegna(); }
+      if (q.via) { ricordo(chiaveMiei(), JSON.stringify(mieiTurni().filter(function (x) { return x !== q.via; }))); if (o.pennello === q.via) o.pennello = null; return ridisegna(); }
       if (q.fai === 'nuovo-turno') { o.foglio = null; o.aMano = { ore: [], mezza: false }; return ridisegna(); }
       if (q.chi) { if (attivo()) return pennella(Number(q.chi), o.giorno); o.foglio = Number(q.chi); o.aMano = false; o.tutta = false; return ridisegna(); }
       if (q.tc) { var dove = q.tc.split(':'); if (attivo()) return pennella(Number(dove[0]), Number(dove[1])); o.giorno = Number(dove[1]); o.foglio = Number(dove[0]); o.aMano = false; o.tutta = false; return ridisegna(); }
