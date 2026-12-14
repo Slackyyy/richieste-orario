@@ -15,8 +15,8 @@
 <style>
 @font-face{font-family:Barlow;font-weight:600;src:url(barlow-600.ttf) format("truetype");font-display:swap}
 /* Inchiostro, banco, carta, rosso cassa, timbro, segnale. */
-:root{--inchiostro:#14213a;--banco:#e9eef4;--carta:#fff;--riga:#d3dbe5;--testo:#17202e;--tenue:#5d6b7c;--rosso:#d63939;--rosso-scuro:#b42c2c;--rosso-tenue:#fdecec;--timbro:#1f8a4c;--segnale:#fff1c9;--segnale-testo:#5c4600;--ombra:0 1px 0 rgba(20,33,58,.06),0 10px 24px -14px rgba(20,33,58,.35)}
-@media (prefers-color-scheme:dark){:root{--banco:#0e1623;--carta:#18233a;--riga:#2b3a52;--testo:#eaf0f7;--tenue:#9cabbd;--rosso-tenue:#3b1d22;--timbro:#49c07c;--segnale:#3a3012;--segnale-testo:#f3dc96;--ombra:0 10px 24px -14px rgba(0,0,0,.8)}}
+:root{--mat:#ffedc2;--mat-t:#5a4200;--pom:#d9e8ff;--pom-t:#0f3a75;--spz:#e9e0ff;--spz-t:#43267f;--inchiostro:#14213a;--banco:#e9eef4;--carta:#fff;--riga:#d3dbe5;--testo:#17202e;--tenue:#5d6b7c;--rosso:#d63939;--rosso-scuro:#b42c2c;--rosso-tenue:#fdecec;--timbro:#1f8a4c;--segnale:#fff1c9;--segnale-testo:#5c4600;--ombra:0 1px 0 rgba(20,33,58,.06),0 10px 24px -14px rgba(20,33,58,.35)}
+@media (prefers-color-scheme:dark){:root{--mat:#4a3a10;--mat-t:#ffe2a0;--pom:#173660;--pom-t:#cfe2ff;--spz:#36295f;--spz-t:#e2d6ff;--banco:#0e1623;--carta:#18233a;--riga:#2b3a52;--testo:#eaf0f7;--tenue:#9cabbd;--rosso-tenue:#3b1d22;--timbro:#49c07c;--segnale:#3a3012;--segnale-testo:#f3dc96;--ombra:0 10px 24px -14px rgba(0,0,0,.8)}}
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--banco);color:var(--testo);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
@@ -150,38 +150,69 @@ p{margin:0 0 12px}
 .foglio .ora.piano{background:transparent;box-shadow:none;border-color:var(--riga);font:400 15px/1.2 system-ui,sans-serif}
 .foglio select{width:100%;min-height:48px;border:2px solid var(--riga);border-radius:10px;background:var(--carta);padding:0 10px;font-size:17px}
 .foglio label{display:block;font-size:13px;color:var(--tenue);margin:10px 0 4px}
-.pennelli{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:4px 16px 12px;scrollbar-width:none}
-.pennelli::-webkit-scrollbar{display:none}
-.pennello{flex:0 0 auto;min-height:46px;padding:0 14px;background:var(--carta);border:2px solid transparent;border-radius:23px;box-shadow:var(--ombra);font:600 18px/1 Barlow,system-ui,sans-serif;white-space:nowrap}
-.pennello.assenza{color:var(--timbro)}
-.pennello.piano{background:transparent;box-shadow:none;border-color:var(--riga);font:400 15px/1 system-ui,sans-serif}
-.pennello[aria-pressed=true]{background:var(--rosso);color:#fff;border-color:var(--rosso)}
-.viste{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 12px}
-.azioni{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
-.azioni .pennello{min-height:40px;font-size:14px;padding:0 12px}
-.pennelli{padding-bottom:8px}
-.viste button{min-height:44px;background:var(--carta);border:2px solid transparent;border-radius:12px;box-shadow:var(--ombra);font-size:14px}
-.viste button[aria-pressed=true]{border-color:var(--rosso);background:var(--rosso-tenue);font-weight:600}
-.larga{overflow-x:auto;margin:0 -16px;padding:0 16px 6px}
-.tabella-turni{border-collapse:separate;border-spacing:3px;min-width:100%}
-.tabella-turni th{font:400 12px/1.2 system-ui,sans-serif;color:var(--tenue);padding:2px 0}
-.tabella-turni th.festa{color:var(--rosso)}
-.tabella-turni td.chi{position:sticky;left:-16px;z-index:1;background:var(--banco);font-size:13px;line-height:1.15;min-width:86px;max-width:86px;padding:0 4px 0 16px;overflow:hidden;text-overflow:ellipsis}
-.tabella-turni th button,.tabella-turni td.chi button{display:block;width:100%;background:none;border:0;padding:6px 0;font:inherit;color:inherit;text-align:inherit}
-.tabella-turni td.chi button{min-height:44px;overflow:hidden;text-overflow:ellipsis}
-.tabella-turni.pronta th button,.tabella-turni.pronta td.chi button{text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
-.tabella-turni tr.primo td.chi,.riga-turno.primo{outline:3px solid var(--rosso);outline-offset:-3px;border-radius:10px}
-.due.tre-voci button{font-size:14px;padding:0 4px}
-.tc{display:block;width:58px;min-height:44px;padding:2px;background:var(--carta);border:0;border-radius:8px;box-shadow:var(--ombra);font:600 15px/1.1 Barlow,system-ui,sans-serif}
+.mat{background:var(--mat);color:var(--mat-t)}
+.pom{background:var(--pom);color:var(--pom-t)}
+.spz{background:var(--spz);color:var(--spz-t)}
+body.orario main{padding-top:12px;padding-bottom:calc(196px + env(safe-area-inset-bottom))}
+body.orario h1{font-size:24px;margin:2px 0 8px}
+.cambia-settimana{display:flex;align-items:center;gap:8px;background:var(--carta);border-radius:14px;box-shadow:var(--ombra);padding:4px}
+.cambia-settimana>div{flex:1;text-align:center;line-height:1.2}
+.cambia-settimana b{display:block;font:600 19px/1.15 Barlow,system-ui,sans-serif}
+.cambia-settimana small{color:var(--tenue);font-size:13px}
+.cambia-settimana button{flex:0 0 48px;height:48px;border:0;border-radius:10px;background:var(--banco);font:600 26px/1 system-ui,sans-serif}
+.cambia-settimana button[disabled]{opacity:.25}
+.attrezzi{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 12px}
+.attrezzi button{min-height:42px;padding:0 2px;background:transparent;border:1.5px solid var(--riga);border-radius:10px;font-size:13px;line-height:1.1}
+.attrezzi button[disabled]{opacity:.4}
+.attrezzi button[aria-pressed=true]{background:var(--rosso);border-color:var(--rosso);color:#fff;font-weight:600}
+.larga{overflow-x:auto;margin:0 -16px;padding:0 16px 4px;scrollbar-width:none}
+.larga::-webkit-scrollbar{display:none}
+.tabella-turni{border-collapse:separate;border-spacing:0;min-width:100%;background:var(--carta);border-radius:14px;box-shadow:var(--ombra)}
+.tabella-turni th,.tabella-turni td{padding:0;border-top:1px solid var(--riga);border-left:1px solid var(--riga)}
+.tabella-turni thead th{border-top:0}
+.tabella-turni tr>:first-child{border-left:0}
+.tabella-turni th button{display:block;width:100%;min-height:44px;background:none;border:0;padding:4px 0;color:inherit}
+.tabella-turni th span{display:block;font:400 12px/1.2 system-ui,sans-serif;color:var(--tenue)}
+.tabella-turni th b{display:block;font:600 18px/1.1 Barlow,system-ui,sans-serif}
+.tabella-turni th.festa span,.tabella-turni th.festa b{color:var(--rosso)}
+.tabella-turni .chi{position:sticky;left:-16px;z-index:1;background:var(--carta);min-width:82px;max-width:82px;box-shadow:1px 0 0 var(--riga)}
+.tabella-turni tbody tr:first-child .chi,.tabella-turni thead .chi{border-top-left-radius:14px}
+.tabella-turni .chi button{display:block;width:100%;min-height:50px;background:none;border:0;padding:4px 4px 4px 10px;font-size:13px;line-height:1.15;text-align:left;color:inherit;overflow:hidden;text-overflow:ellipsis}
+.tabella-turni.pronta th b,.tabella-turni.pronta .chi button{text-decoration:underline dotted;text-underline-offset:3px}
+.tabella-turni tr.primo .chi button{background:var(--rosso);color:#fff;font-weight:600}
+.tabella-turni tfoot td{font:600 14px/1 Barlow,system-ui,sans-serif;color:var(--tenue);text-align:center;height:30px}
+.tabella-turni tfoot .chi{font:400 12px/1 system-ui,sans-serif;text-align:left;padding-left:10px}
+.tc{display:block;width:100%;min-width:50px;min-height:50px;padding:2px 1px;border:0;border-radius:0;background:transparent;color:inherit;font:600 15px/1.12 Barlow,system-ui,sans-serif}
+.tc.mat{background:var(--mat);color:var(--mat-t)}.tc.pom{background:var(--pom);color:var(--pom-t)}.tc.spz{background:var(--spz);color:var(--spz-t)}
+.tc.fitta{font-size:12.5px}
 .tc.assenza{color:var(--timbro);font-size:13px}
-.tc.niente{background:transparent;box-shadow:none;border:1px dashed var(--tenue)}
-.orologio{font:600 34px/1.1 Barlow,system-ui,sans-serif;text-align:center;margin:10px 0 2px}
+.tc.niente::after{content:"";display:block;width:14px;height:2px;margin:0 auto;background:var(--riga);border-radius:1px}
+.tc:active,.tabella-turni th button:active,.tabella-turni .chi button:active{filter:brightness(.92)}
+.legenda{display:flex;gap:14px;flex-wrap:wrap;color:var(--tenue);font-size:12px;margin:10px 2px 0}
+.legenda i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.riga-turno b.pillola{padding:6px 10px;border-radius:8px}
+.riga-turno.primo{outline:3px solid var(--rosso);outline-offset:-3px}
+.due.tre-voci button{font-size:14px;padding:0 4px}
+.barra p.aiuto{display:flex;justify-content:space-between;gap:10px;color:var(--tenue);font-size:13px;line-height:1.25;margin-bottom:6px}
+.barra p.aiuto span{flex:0 0 auto;color:var(--testo);font-weight:600}
+.barra div.pennelli{display:flex;gap:6px;max-width:none;overflow-x:auto;margin:0 -16px 8px;padding:2px 16px 4px;scrollbar-width:none}
+.pennelli::-webkit-scrollbar{display:none}
+.pennello{flex:0 0 auto;min-height:44px;padding:0 13px;background:var(--carta);border:2px solid transparent;border-radius:10px;font:600 17px/1 Barlow,system-ui,sans-serif;white-space:nowrap;color:var(--testo)}
+.pennello.mat{background:var(--mat);color:var(--mat-t)}.pennello.pom{background:var(--pom);color:var(--pom-t)}.pennello.spz{background:var(--spz);color:var(--spz-t)}
+.pennello.assenza{color:var(--timbro)}
+.pennello.piano{background:transparent;border:1.5px dashed var(--tenue);font:400 14px/1 system-ui,sans-serif}
+.pennello[aria-pressed=true]{background:var(--rosso);color:#fff;border-color:var(--rosso);box-shadow:0 0 0 3px var(--rosso-tenue)}
+body.orario .barra .bt{min-height:50px}
+.orologio{font:600 36px/1.1 Barlow,system-ui,sans-serif;text-align:center;margin:8px 0 2px;letter-spacing:.01em}
 .orologio+p{text-align:center;margin:0 0 10px}
-.foglio .griglia.ore{grid-template-columns:repeat(5,1fr)}
-.foglio .ora[disabled]{opacity:.3;box-shadow:none}
+.foglio .griglia.ore{grid-template-columns:repeat(6,1fr);gap:5px}
+.foglio .griglia.ore .ora{min-height:44px;padding:0;font-size:19px;box-shadow:none;border-radius:8px}
+.foglio .griglia.ore .ora.mezza{font-size:14px;font-weight:500;background:transparent;border:1.5px solid var(--riga)}
+.foglio .ora[disabled]{opacity:.25}
+.foglio .ora.mat{background:var(--mat);color:var(--mat-t)}.foglio .ora.pom{background:var(--pom);color:var(--pom-t)}.foglio .ora.spz{background:var(--spz);color:var(--spz-t)}
+.foglio .ora[aria-pressed=true]{background:var(--rosso);color:#fff}
 .foglio .due{margin:12px 0 0}
-.foglio .due button{flex:1;min-height:48px;background:transparent;border:2px solid var(--riga);border-radius:12px;font-size:15px}
-.foglio .due button[aria-pressed=true]{border-color:var(--rosso);background:var(--rosso-tenue);font-weight:600}
+.foglio .due button{flex:1;min-height:46px;background:transparent;border:1.5px solid var(--riga);border-radius:12px;font-size:15px}
 .vuoto{text-align:center;padding:36px 12px}
 .vuoto b{display:block;font:600 22px/1.2 Barlow,system-ui,sans-serif;margin-bottom:8px}
 </style>
@@ -506,35 +537,58 @@ p{margin:0 0 12px}
   function scambia() { return o.pennello === SCAMBIO; }
   function aiuto() {
     if (scambia()) return o.primo ? 'Ora tocca la seconda persona: si scambiano tutta la settimana.' : 'Tocca le due persone da scambiare: si scambiano tutta la settimana.';
-    if (!attivo()) return 'Scegli un turno qui sotto, poi tocca tutte le caselle che lo prendono.';
-    return 'Tocca le caselle per «' + esc(casellaDetta(o.pennello) || 'vuoto') + '».' + (o.tabella ? ' Un nome riempie tutta la sua settimana, un giorno tutto il reparto.' : '');
+    if (!attivo()) return 'Scegli un turno qui sotto, poi tocca le caselle. Oppure tocca una casella.';
+    return '«' + esc(casellaDetta(o.pennello) || 'vuoto') + '»: tocca le caselle.' + (o.tabella ? ' Un nome = tutta la sua settimana, un giorno = tutti.' : '');
+  }
+  // Il colore di un turno: mattina, pomeriggio o spezzato. Le assenze restano senza fondo.
+  function tinta(c) {
+    if (!c || c.indexOf('s:') === 0) return '';
+    return c.indexOf('+') > 0 ? 'spz' : Number(c.split(':')[0]) < 12 ? 'mat' : 'pom';
+  }
+  // La fila dei turni, in basso vicino al pollice.
+  function pennelli() {
+    return '<div class="pennelli"><button type="button" class="pennello piano" data-fai="nuovo-turno">+ Nuovo</button>' +
+      tuttiTurni().map(function (c) { return '<button type="button" class="pennello ' + tinta(c) + '" data-pn="' + c + '" aria-pressed="' + (o.pennello === c) + '">' + esc(casellaDetta(c)) + '</button>'; }).join('') +
+      o.rep.assenze.map(function (x) { return '<button type="button" class="pennello assenza" data-pn="s:' + esc(x[0]) + '" aria-pressed="' + (o.pennello === 's:' + x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') +
+      '<button type="button" class="pennello piano" data-pn="" aria-pressed="' + (o.pennello === '') + '">Vuoto</button></div>';
+  }
+  // Una casella della tabella: stretta, quindi i turni lunghi vanno a capo.
+  function nellaCasella(c) {
+    if (!c) return '';
+    var detta = casellaDetta(c);
+    if (c.indexOf('s:') === 0) return esc(detta.length > 6 ? detta.slice(0, 5) + '.' : detta);
+    var pezzi = detta.split(' · ');
+    return pezzi.map(function (p) { return pezzi.length === 1 && p.length > 6 ? p.replace('–', '–<br>') : p; }).join('<br>');
   }
   function passoOrario() {
-    var lunedi = giorno(o.settimana), turni = tuttiTurni();
-    var comandi = '<button type="button" data-fai="annulla"' + (o.storia.length ? '' : ' disabled') + '>Annulla</button><button type="button" data-fai="riparti">Riparti da…</button></div>';
+    var lunedi = giorno(o.settimana), turni = tuttiTurni(), tutte = settimane(), quale = 0;
+    tutte.forEach(function (s, k) { if (s.t === o.settimana) quale = k; });
     var data = function (k) { return new Date(lunedi.getFullYear(), lunedi.getMonth(), lunedi.getDate() + k).getDate(); };
-    var html = '<h1>Orario ' + esc(o.rep.nome) + '</h1><div class="tre">' + settimane().map(function (s) {
-      return '<button type="button" data-os="' + s.t + '" aria-pressed="' + (o.settimana === s.t) + '">' + s.nome.replace(' settimana', '').replace('Fra due settimane', 'Fra due') + '<small>' + s.giorni + '</small></button>';
-    }).join('') + '</div><div class="viste"><button type="button" data-vista="giorno" aria-pressed="' + !o.tabella + '">Un giorno alla volta</button><button type="button" data-vista="tabella" aria-pressed="' + !!o.tabella + '">Tutta la settimana</button></div>' +
-      '<h2>Tocco veloce<small>' + aiuto() + '</small></h2><div class="pennelli">' +
-      turni.map(function (c) { return '<button type="button" class="pennello" data-pn="' + c + '" aria-pressed="' + (o.pennello === c) + '">' + esc(casellaDetta(c)) + '</button>'; }).join('') +
-      o.rep.assenze.map(function (x) { return '<button type="button" class="pennello assenza" data-pn="s:' + esc(x[0]) + '" aria-pressed="' + (o.pennello === 's:' + x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') +
-      '<button type="button" class="pennello piano" data-pn="" aria-pressed="' + (o.pennello === '') + '">Vuoto</button></div><div class="azioni"><button type="button" class="pennello piano" data-pn="' + SCAMBIO + '" aria-pressed="' + scambia() + '">Scambia due persone</button><button type="button" class="pennello piano" data-fai="nuovo-turno">+ Orario nuovo</button>' + (mieiTurni().length ? '<button type="button" class="pennello piano" data-fai="togli-turni">Togli un turno</button>' : '') + '</div>';
+    var freccia = function (k, segno, detto) { return '<button type="button" aria-label="' + detto + '"' + (tutte[k] ? ' data-os="' + tutte[k].t + '"' : ' disabled') + '>' + segno + '</button>'; };
+    var html = '<h1>Orario ' + esc(o.rep.nome) + '</h1><div class="cambia-settimana">' + freccia(quale - 1, '‹', 'Settimana prima') +
+      '<div><b>' + tutte[quale].nome + '</b><small>' + tutte[quale].giorni + '</small></div>' + freccia(quale + 1, '›', 'Settimana dopo') + '</div>' +
+      '<div class="attrezzi"><button type="button" data-fai="annulla"' + (o.storia.length ? '' : ' disabled') + '>Annulla</button><button type="button" data-fai="riparti">Riparti da…</button>' +
+      '<button type="button" data-pn="' + SCAMBIO + '" aria-pressed="' + scambia() + '">Scambia due</button>' +
+      '<button type="button" data-vista="' + (o.tabella ? 'giorno' : 'tabella') + '">' + (o.tabella ? 'Un giorno alla volta' : 'Tutta la settimana') + '</button></div>';
     if (o.tabella) {
-      html += '<div class="due">' + comandi + '<div class="larga"><table class="tabella-turni' + (attivo() ? ' pronta' : '') + '"><thead><tr><th></th>' + GIORNI.map(function (g, k) { return '<th' + (k === 6 ? ' class="festa"' : '') + '><button type="button" data-colonna="' + k + '">' + g.slice(0, 3) + ' ' + data(k) + '</button></th>'; }).join('') + '</tr></thead><tbody>' +
+      html += '<div class="larga"><table class="tabella-turni' + (attivo() ? ' pronta' : '') + '"><thead><tr><th class="chi"></th>' + GIORNI.map(function (g, k) {
+        return '<th' + (k === 6 ? ' class="festa"' : '') + '><button type="button" data-colonna="' + k + '" aria-label="' + g + ' ' + data(k) + '"><span>' + g.slice(0, 3) + '</span><b>' + data(k) + '</b></button></th>';
+      }).join('') + '</tr></thead><tbody>' +
         o.rep.persone.map(function (p) {
           return '<tr' + (o.primo === p[0] ? ' class="primo"' : '') + '><td class="chi"><button type="button" data-riga="' + p[0] + '">' + esc(p[1]) + '</button></td>' + o.turni[p[0]].map(function (c, k) {
-            var detta = casellaDetta(c), assenza = c.indexOf('s:') === 0;
-            return '<td><button type="button" class="tc' + (!c ? ' niente' : assenza ? ' assenza' : '') + '" data-tc="' + p[0] + ':' + k + '" aria-label="' + esc(p[1] + ', ' + GIORNI[k] + ': ' + (detta || 'da mettere')) + '">' + (assenza && detta.length > 7 ? esc(detta.slice(0, 6)) + '.' : esc(detta).replace(' · ', '<br>')) + '</button></td>';
+            var detta = casellaDetta(c), classe = !c ? 'niente' : c.indexOf('s:') === 0 ? 'assenza' : tinta(c) + (c.indexOf('+') > 0 && detta.length > 13 ? ' fitta' : '');
+            return '<td><button type="button" class="tc ' + classe + '" data-tc="' + p[0] + ':' + k + '" aria-label="' + esc(p[1] + ', ' + GIORNI[k] + ': ' + (detta || 'da mettere')) + '">' + nellaCasella(c) + '</button></td>';
           }).join('') + '</tr>';
-        }).join('') + '</tbody></table></div>';
+        }).join('') + '</tbody><tfoot><tr><td class="chi">Al lavoro</td>' + GIORNI.map(function (g, k) {
+          return '<td>' + o.rep.persone.filter(function (p) { var c = o.turni[p[0]][k]; return c && c.indexOf('s:') !== 0; }).length + '</td>';
+        }).join('') + '</tr></tfoot></table></div><p class="legenda"><span><i class="mat"></i>mattina</span><span><i class="pom"></i>pomeriggio</span><span><i class="spz"></i>spezzato</span></p>';
     } else {
-      html += '<h2>Che giorno</h2><div class="giorni">' + GIORNI.map(function (g, k) {
+      html += '<div class="giorni">' + GIORNI.map(function (g, k) {
         return '<button type="button" class="giorno' + (k === 6 ? ' festa' : '') + '" data-og="' + k + '" aria-pressed="' + (o.giorno === k) + '"><span>' + g.slice(0, 3) + '</span><b>' + data(k) + '</b></button>';
-      }).join('') + '</div><div class="due tre-voci"><button type="button" data-fai="come-ieri"' + (o.giorno ? '' : ' disabled') + '>Come ' + (o.giorno ? GIORNI[o.giorno - 1] : 'ieri') + '</button>' +
-        comandi + '<div class="turni">' + o.rep.persone.map(function (p) {
+      }).join('') + '</div><div class="due"><button type="button" data-fai="come-ieri"' + (o.giorno ? '' : ' disabled') + '>Come ' + (o.giorno ? GIORNI[o.giorno - 1] : 'ieri') + '</button></div>' +
+        '<div class="turni">' + o.rep.persone.map(function (p) {
           var c = o.turni[p[0]][o.giorno], detta = casellaDetta(c);
-          return '<button type="button" class="riga-turno' + (o.primo === p[0] ? ' primo' : '') + '" data-chi="' + p[0] + '"><span>' + esc(p[1]) + '</span><b class="' + (!c ? 'niente' : c.indexOf('s:') === 0 ? 'assenza' : '') + '">' + (detta ? esc(detta) : 'da mettere') + '</b></button>';
+          return '<button type="button" class="riga-turno' + (o.primo === p[0] ? ' primo' : '') + '" data-chi="' + p[0] + '"><span>' + esc(p[1]) + '</span><b class="' + (!c ? 'niente' : c.indexOf('s:') === 0 ? 'assenza' : 'pillola ' + tinta(c)) + '">' + (detta ? esc(detta) : 'da mettere') + '</b></button>';
         }).join('') + '</div>';
     }
     if (o.riparti) {
@@ -554,17 +608,17 @@ p{margin:0 0 12px}
       var chiede = ['A che ora entra?', 'A che ora esce?', 'Se è spezzato, tocca l’ora del rientro.', 'A che ora esce la seconda volta?', 'Orario completo.'][q];
       var perChi = o.foglio ? o.rep.persone.filter(function (p) { return p[0] === o.foglio; })[0][1] + ', ' + GIORNI[o.giorno] : 'Poi lo metti con un tocco nelle caselle';
       html += '<div class="velo" data-chiudi="1"><div class="foglio" role="dialog" aria-label="Orario nuovo"><h3>Orario nuovo</h3><p class="tenue">' + esc(perChi) + '</p>' +
-        '<div class="orologio" id="scritto">' + scritto + '</div><p class="tenue">' + chiede + '</p><div class="griglia ore">' + ore(5, 23).filter(function (x) { return x.slice(-2) === '00'; }).map(function (x) {
-          var v = due(x.split(':')[0] + ':' + (m.mezza ? '30' : '00')), spento = q === 4 || q && (q === 2 ? v < m.ore[1] : v <= m.ore[q - 1]);
-          return '<button type="button" class="ora" data-h="' + v + '"' + (spento ? ' disabled' : '') + '>' + oraCorta(v) + '</button>';
-        }).join('') + '</div><div class="due"><button type="button" data-fai="mezza" aria-pressed="' + !!m.mezza + '">e mezza</button>' +
-        '<button type="button" data-fai="via-ultima"' + (q ? '' : ' disabled') + '>Cancella l’ultima</button></div>' +
+        '<div class="orologio" id="scritto">' + scritto + '</div><p class="tenue">' + chiede + '</p><div class="griglia ore">' + ore(5, 23.5).map(function (x) {
+          var v = due(x), spento = q === 4 || q && (q === 2 ? v < m.ore[1] : v <= m.ore[q - 1]);
+          return '<button type="button" class="ora' + (x.slice(-2) === '30' ? ' mezza' : '') + '" data-h="' + v + '"' + (spento ? ' disabled' : '') + '>' + oraCorta(v) + '</button>';
+        }).join('') + '</div><div class="due"><button type="button" data-fai="via-ultima"' + (q ? '' : ' disabled') + '>Cancella l’ultima</button>' +
+        (mieiTurni().length && !q ? '<button type="button" data-fai="togli-turni">Togli un turno salvato</button>' : '') + '</div>' +
         (q === 2 || q === 4 ? '<button type="button" class="bt intero" data-fai="metti-a-mano" style="margin-top:14px">' + (o.foglio ? 'Metti ' : 'Usa ') + scritto + '</button>' : '') + '</div></div>';
     } else if (o.foglio) {
       var chi = o.rep.persone.filter(function (p) { return p[0] === o.foglio; })[0], adesso = o.turni[o.foglio][o.giorno];
       html += '<div class="velo" data-chiudi="1"><div class="foglio" role="dialog" aria-label="Scegli il turno"><h3>' + esc(chi[1]) + '</h3><p class="tenue">' + GIORNI[o.giorno] + (adesso ? ', adesso ' + esc(casellaDetta(adesso)) : '') + '</p>' +
         '<button type="button" class="interruttore" data-fai="tutta" aria-pressed="' + !!o.tutta + '">Stesso turno per tutta la settimana</button>' +
-        '<div class="griglia">' + turni.map(function (c) { return '<button type="button" class="ora" data-cella="' + c + '" aria-pressed="' + (c === adesso) + '">' + esc(casellaDetta(c)).replace(' · ', '<small>') + (c.indexOf('+') > 0 ? '</small>' : '') + '</button>'; }).join('') +
+        '<div class="griglia">' + turni.map(function (c) { return '<button type="button" class="ora ' + tinta(c) + '" data-cella="' + c + '" aria-pressed="' + (c === adesso) + '">' + esc(casellaDetta(c)).replace(' · ', '<small>') + (c.indexOf('+') > 0 ? '</small>' : '') + '</button>'; }).join('') +
         o.rep.assenze.map(function (x) { return '<button type="button" class="ora assenza" data-cella="s:' + esc(x[0]) + '" aria-pressed="' + (adesso === 's:' + x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') +
         '<button type="button" class="ora piano" data-cella="">Lascia vuoto</button><button type="button" class="ora piano" data-fai="a-mano">Orario nuovo</button></div></div></div>';
     }
@@ -607,7 +661,7 @@ p{margin:0 0 12px}
     chiama('orario-apri').then(function (x) {
       if (x.fuori) return fuori(x.errore);
       if (!x.ok) throw new Error(x.errore || 'Non riuscito. Riprova.');
-      o = { rep: x.reparto, giorno: 0, foglio: null, aMano: false, tutta: false, conferma: false, pennello: null, tabella: ricordo('ingrid-vista-orario') === 'tabella' };
+      o = { rep: x.reparto, giorno: 0, foglio: null, aMano: false, tutta: false, conferma: false, pennello: null, tabella: ricordo('ingrid-vista-orario') !== 'giorno' };
       apriSettimana(settimane()[1].t);
       vai(7);
     }).catch(function (x) { bottone.disabled = false; bottone.textContent = x.message; });
@@ -630,8 +684,9 @@ p{margin:0 0 12px}
     if (passo === 4) { barra.innerHTML = '<div><button type="button" class="bt piano" data-fai="casa">Fine</button><button type="button" class="bt" data-fai="nuova">Un’altra richiesta</button></div>'; return; }
     if (passo === 8) { barra.innerHTML = '<div><button type="button" class="bt piano" data-fai="casa">Fine</button><button type="button" class="bt" data-fai="riapri-orario">Correggi</button></div>'; return; }
     if (passo === 7) {
-      barra.innerHTML = (errore ? '<p role="alert">' + esc(errore) + '</p>' : '') + '<div><button type="button" class="bt piano" data-fai="casa">Esci</button>' +
-        '<button type="button" class="bt" data-fai="avanti">Manda al direttore</button></div>';
+      var mancano = vuote();
+      barra.innerHTML = (errore ? '<p role="alert">' + esc(errore) + '</p>' : '<p class="aiuto">' + aiuto() + (mancano ? '<span>' + mancano + (mancano === 1 ? ' vuota' : ' vuote') + '</span>' : '<span>completo</span>') + '</p>') +
+        pennelli() + '<div><button type="button" class="bt piano" data-fai="casa">Esci</button><button type="button" class="bt" data-fai="avanti">Manda al direttore</button></div>';
       return;
     }
     if (passo === 6) { barra.innerHTML = '<div><button type="button" class="bt piano" data-fai="casa">Fine</button><button type="button" class="bt" data-fai="foto">Un’altra foto</button></div>'; return; }
@@ -645,12 +700,13 @@ p{margin:0 0 12px}
   }
   function disegna() {
     passi.hidden = passo < 1 || passo > 3;
+    document.body.classList.toggle('orario', passo === 7);
     Array.prototype.forEach.call(passi.children, function (i, n) { i.className = n < passo ? 'fatto' : ''; });
     (passo === 7 ? passoOrario : passo === 5 ? passoFoto : [casa, passoCosa, passoQuando, passoPerche][passo])();
     pulsanti();
   }
   function vai(n) { passo = n; disegna(); window.scrollTo(0, 0); }
-  function ridisegna() { var y = window.scrollY, scorrono = ['.giorni', '.pennelli', '.larga', '.foglio'], x = scorrono.map(function (c) { var s = pagina.querySelector(c); return s ? [s.scrollLeft, s.scrollTop] : [0, 0]; }); disegna(); scorrono.forEach(function (c, k) { var s = pagina.querySelector(c); if (s) { s.scrollLeft = x[k][0]; s.scrollTop = x[k][1]; } }); window.scrollTo(0, y); }
+  function ridisegna() { var y = window.scrollY, scorrono = ['.giorni', '.pennelli', '.larga', '.foglio'], x = scorrono.map(function (c) { var s = document.querySelector(c); return s ? [s.scrollLeft, s.scrollTop] : [0, 0]; }); disegna(); scorrono.forEach(function (c, k) { var s = document.querySelector(c); if (s) { s.scrollLeft = x[k][0]; s.scrollTop = x[k][1]; } }); window.scrollTo(0, y); }
 
   function invia() {
     var dati = { cosa: r.s.k, testo: r.s.k === 'altro' ? r.s.t : '', ora: r.ora, collega: r.collega, giorno: r.giorno, fino: r.piu && r.s.k !== 'cambio' ? r.fino : '', motivo: r.motivo, nota: r.nota.trim() };
@@ -699,7 +755,7 @@ p{margin:0 0 12px}
         if (attivo() && !scambia()) { tieni(); Object.keys(o.turni).forEach(function (k) { o.turni[k][Number(q.colonna)] = o.pennello; }); salvaBozza(); }
         return ridisegna();
       }
-      if (q.fai === 'togli-turni') { o.togli = true; return ridisegna(); }
+      if (q.fai === 'togli-turni') { o.togli = true; o.aMano = false; return ridisegna(); }
       if (q.fai === 'chiudi-togli') { o.togli = false; return ridisegna(); }
       if (q.via) { ricordo(chiaveMiei(), JSON.stringify(mieiTurni().filter(function (x) { return x !== q.via; }))); if (o.pennello === q.via) o.pennello = null; return ridisegna(); }
       if (q.fai === 'nuovo-turno') { o.foglio = null; o.aMano = { ore: [], mezza: false }; return ridisegna(); }
