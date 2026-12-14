@@ -98,7 +98,7 @@ p{margin:0 0 12px}
 .campo:focus{outline:0;border-color:var(--rosso)}
 
 /* I pulsanti in basso. */
-.barra{position:fixed;left:0;right:0;bottom:0;background:var(--banco);border-top:1px solid var(--riga);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
+.barra{z-index:2;position:fixed;left:0;right:0;bottom:0;background:var(--banco);border-top:1px solid var(--riga);padding:10px 16px calc(10px + env(safe-area-inset-bottom))}
 .barra div{max-width:488px;margin:0 auto;display:flex;gap:10px}
 .barra p{max-width:488px;margin:0 auto 8px;color:var(--rosso);font-size:14px;min-height:0}
 .bt{flex:1;min-height:54px;border:0;border-radius:12px;background:var(--rosso);color:#fff;font:600 20px/1 Barlow,system-ui,sans-serif;padding:0 16px}
@@ -150,7 +150,30 @@ p{margin:0 0 12px}
 .foglio .ora.piano{background:transparent;box-shadow:none;border-color:var(--riga);font:400 15px/1.2 system-ui,sans-serif}
 .foglio select{width:100%;min-height:48px;border:2px solid var(--riga);border-radius:10px;background:var(--carta);padding:0 10px;font-size:17px}
 .foglio label{display:block;font-size:13px;color:var(--tenue);margin:10px 0 4px}
-.ore-a-mano{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.pennelli{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:4px 16px 12px;scrollbar-width:none}
+.pennelli::-webkit-scrollbar{display:none}
+.pennello{flex:0 0 auto;min-height:46px;padding:0 14px;background:var(--carta);border:2px solid transparent;border-radius:23px;box-shadow:var(--ombra);font:600 18px/1 Barlow,system-ui,sans-serif;white-space:nowrap}
+.pennello.assenza{color:var(--timbro)}
+.pennello.piano{background:transparent;box-shadow:none;border-color:var(--riga);font:400 15px/1 system-ui,sans-serif}
+.pennello[aria-pressed=true]{background:var(--rosso);color:#fff;border-color:var(--rosso)}
+.viste{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 12px}
+.viste button{min-height:44px;background:var(--carta);border:2px solid transparent;border-radius:12px;box-shadow:var(--ombra);font-size:15px}
+.viste button[aria-pressed=true]{border-color:var(--rosso);background:var(--rosso-tenue);font-weight:600}
+.larga{overflow-x:auto;margin:0 -16px;padding:0 16px 6px}
+.tabella-turni{border-collapse:separate;border-spacing:3px;min-width:100%}
+.tabella-turni th{font:400 12px/1.2 system-ui,sans-serif;color:var(--tenue);padding:2px 0}
+.tabella-turni th.festa{color:var(--rosso)}
+.tabella-turni td.chi{position:sticky;left:-16px;z-index:1;background:var(--banco);font-size:13px;line-height:1.15;min-width:86px;max-width:86px;padding:0 4px 0 16px;overflow:hidden;text-overflow:ellipsis}
+.tc{display:block;width:58px;min-height:44px;padding:2px;background:var(--carta);border:0;border-radius:8px;box-shadow:var(--ombra);font:600 15px/1.1 Barlow,system-ui,sans-serif}
+.tc.assenza{color:var(--timbro);font-size:13px}
+.tc.niente{background:transparent;box-shadow:none;border:1px dashed var(--tenue)}
+.orologio{font:600 34px/1.1 Barlow,system-ui,sans-serif;text-align:center;margin:10px 0 2px}
+.orologio+p{text-align:center;margin:0 0 10px}
+.foglio .griglia.ore{grid-template-columns:repeat(5,1fr)}
+.foglio .ora[disabled]{opacity:.3;box-shadow:none}
+.foglio .due{margin:12px 0 0}
+.foglio .due button{flex:1;min-height:48px;background:transparent;border:2px solid var(--riga);border-radius:12px;font-size:15px}
+.foglio .due button[aria-pressed=true]{border-color:var(--rosso);background:var(--rosso-tenue);font-weight:600}
 .vuoto{text-align:center;padding:36px 12px}
 .vuoto b{display:block;font:600 22px/1.2 Barlow,system-ui,sans-serif;margin-bottom:8px}
 </style>
@@ -443,39 +466,77 @@ p{margin:0 0 12px}
   }
   function salvaBozza() { ricordo(chiaveBozza(), JSON.stringify(o.turni)); o.conferma = false; }
   function vuote() { var n = 0; Object.keys(o.turni).forEach(function (k) { o.turni[k].forEach(function (c) { if (!c) n++; }); }); return n; }
+  // I turni fra cui scegliere: quelli di InGrid, quelli nuovi scritti da questo telefono e quelli già nella settimana.
+  function chiaveMiei() { return 'ingrid-turni-miei-' + o.rep.id; }
+  function mieiTurni() { try { return JSON.parse(ricordo(chiaveMiei()) || '[]'); } catch (x) { return []; } }
+  function tuttiTurni() {
+    var lista = o.rep.turni.slice(), aggiungi = function (c) { if (c && c.indexOf('s:') !== 0 && lista.indexOf(c) < 0) lista.push(c); };
+    mieiTurni().forEach(aggiungi);
+    Object.keys(o.turni).forEach(function (k) { o.turni[k].forEach(aggiungi); });
+    return lista;
+  }
+  function ricordaTurno(c) {
+    if (o.rep.turni.indexOf(c) >= 0) return;
+    var miei = mieiTurni().filter(function (x) { return x !== c; }); miei.unshift(c);
+    ricordo(chiaveMiei(), JSON.stringify(miei.slice(0, 12)));
+  }
+  function attivo() { return o.pennello !== null && o.pennello !== undefined; }
   function passoOrario() {
-    var lunedi = giorno(o.settimana);
+    var lunedi = giorno(o.settimana), turni = tuttiTurni();
+    var data = function (k) { return new Date(lunedi.getFullYear(), lunedi.getMonth(), lunedi.getDate() + k).getDate(); };
     var html = '<h1>Orario ' + esc(o.rep.nome) + '</h1><div class="tre">' + settimane().map(function (s) {
       return '<button type="button" data-os="' + s.t + '" aria-pressed="' + (o.settimana === s.t) + '">' + s.nome.replace(' settimana', '').replace('Fra due settimane', 'Fra due') + '<small>' + s.giorni + '</small></button>';
-    }).join('') + '</div><h2>Che giorno</h2><div class="giorni">' + GIORNI.map(function (g, n) {
-      var q = new Date(lunedi.getFullYear(), lunedi.getMonth(), lunedi.getDate() + n);
-      return '<button type="button" class="giorno' + (n === 6 ? ' festa' : '') + '" data-og="' + n + '" aria-pressed="' + (o.giorno === n) + '"><span>' + g.slice(0, 3) + '</span><b>' + q.getDate() + '</b></button>';
-    }).join('') + '</div><div class="due"><button type="button" data-fai="come-ieri"' + (o.giorno ? '' : ' disabled') + '>Come ' + (o.giorno ? GIORNI[o.giorno - 1] : 'ieri') + '</button>' +
-      '<button type="button" data-fai="svuota">Svuota tutto</button></div><div class="turni">' + o.rep.persone.map(function (p) {
-        var c = o.turni[p[0]][o.giorno], detta = casellaDetta(c);
-        return '<button type="button" class="riga-turno" data-chi="' + p[0] + '"><span>' + esc(p[1]) + '</span><b class="' + (!c ? 'niente' : c.indexOf('s:') === 0 ? 'assenza' : '') + '">' + (detta ? esc(detta) : 'da mettere') + '</b></button>';
-      }).join('') + '</div>';
-    if (o.foglio) {
+    }).join('') + '</div><div class="viste"><button type="button" data-vista="giorno" aria-pressed="' + !o.tabella + '">Un giorno alla volta</button><button type="button" data-vista="tabella" aria-pressed="' + !!o.tabella + '">Tutta la settimana</button></div>' +
+      '<h2>Tocco veloce<small>' + (attivo() ? 'Ora tocca le caselle che prendono «' + esc(casellaDetta(o.pennello) || 'vuoto') + '». Ritocca il turno per smettere.' : 'Scegli un turno qui sotto, poi tocca tutte le caselle che lo prendono.') + '</small></h2><div class="pennelli">' +
+      turni.map(function (c) { return '<button type="button" class="pennello" data-pn="' + c + '" aria-pressed="' + (o.pennello === c) + '">' + esc(casellaDetta(c)) + '</button>'; }).join('') +
+      o.rep.assenze.map(function (x) { return '<button type="button" class="pennello assenza" data-pn="s:' + esc(x[0]) + '" aria-pressed="' + (o.pennello === 's:' + x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') +
+      '<button type="button" class="pennello piano" data-pn="" aria-pressed="' + (o.pennello === '') + '">Vuoto</button><button type="button" class="pennello piano" data-fai="nuovo-turno">+ Orario nuovo</button></div>';
+    if (o.tabella) {
+      html += '<div class="larga"><table class="tabella-turni"><thead><tr><th></th>' + GIORNI.map(function (g, k) { return '<th' + (k === 6 ? ' class="festa"' : '') + '>' + g.slice(0, 3) + ' ' + data(k) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        o.rep.persone.map(function (p) {
+          return '<tr><td class="chi">' + esc(p[1]) + '</td>' + o.turni[p[0]].map(function (c, k) {
+            var detta = casellaDetta(c), assenza = c.indexOf('s:') === 0;
+            return '<td><button type="button" class="tc' + (!c ? ' niente' : assenza ? ' assenza' : '') + '" data-tc="' + p[0] + ':' + k + '" aria-label="' + esc(p[1] + ', ' + GIORNI[k] + ': ' + (detta || 'da mettere')) + '">' + (assenza && detta.length > 7 ? esc(detta.slice(0, 6)) + '.' : esc(detta).replace(' · ', '<br>')) + '</button></td>';
+          }).join('') + '</tr>';
+        }).join('') + '</tbody></table></div><div class="due"><button type="button" data-fai="svuota">Svuota tutto</button></div>';
+    } else {
+      html += '<h2>Che giorno</h2><div class="giorni">' + GIORNI.map(function (g, k) {
+        return '<button type="button" class="giorno' + (k === 6 ? ' festa' : '') + '" data-og="' + k + '" aria-pressed="' + (o.giorno === k) + '"><span>' + g.slice(0, 3) + '</span><b>' + data(k) + '</b></button>';
+      }).join('') + '</div><div class="due"><button type="button" data-fai="come-ieri"' + (o.giorno ? '' : ' disabled') + '>Come ' + (o.giorno ? GIORNI[o.giorno - 1] : 'ieri') + '</button>' +
+        '<button type="button" data-fai="svuota">Svuota tutto</button></div><div class="turni">' + o.rep.persone.map(function (p) {
+          var c = o.turni[p[0]][o.giorno], detta = casellaDetta(c);
+          return '<button type="button" class="riga-turno" data-chi="' + p[0] + '"><span>' + esc(p[1]) + '</span><b class="' + (!c ? 'niente' : c.indexOf('s:') === 0 ? 'assenza' : '') + '">' + (detta ? esc(detta) : 'da mettere') + '</b></button>';
+        }).join('') + '</div>';
+    }
+    if (o.aMano) {
+      // L'orario nuovo si scrive a tocchi: entra, esce e, se è spezzato, rientra ed esce.
+      var m = o.aMano, q = m.ore.length, corta = m.ore.map(oraCorta);
+      var scritto = !q ? '– – –' : corta[0] + '–' + (corta[1] || '…') + (q > 2 ? ' · ' + corta[2] + '–' + (corta[3] || '…') : '');
+      var chiede = ['A che ora entra?', 'A che ora esce?', 'Se è spezzato, tocca l’ora del rientro.', 'A che ora esce la seconda volta?', 'Orario completo.'][q];
+      var perChi = o.foglio ? o.rep.persone.filter(function (p) { return p[0] === o.foglio; })[0][1] + ', ' + GIORNI[o.giorno] : 'Poi lo metti con un tocco nelle caselle';
+      html += '<div class="velo" data-chiudi="1"><div class="foglio" role="dialog" aria-label="Orario nuovo"><h3>Orario nuovo</h3><p class="tenue">' + esc(perChi) + '</p>' +
+        '<div class="orologio" id="scritto">' + scritto + '</div><p class="tenue">' + chiede + '</p><div class="griglia ore">' + ore(5, 23).filter(function (x) { return x.slice(-2) === '00'; }).map(function (x) {
+          var v = due(x.split(':')[0] + ':' + (m.mezza ? '30' : '00')), spento = q === 4 || q && (q === 2 ? v < m.ore[1] : v <= m.ore[q - 1]);
+          return '<button type="button" class="ora" data-h="' + v + '"' + (spento ? ' disabled' : '') + '>' + oraCorta(v) + '</button>';
+        }).join('') + '</div><div class="due"><button type="button" data-fai="mezza" aria-pressed="' + !!m.mezza + '">e mezza</button>' +
+        '<button type="button" data-fai="via-ultima"' + (q ? '' : ' disabled') + '>Cancella l’ultima</button></div>' +
+        (q === 2 || q === 4 ? '<button type="button" class="bt intero" data-fai="metti-a-mano" style="margin-top:14px">' + (o.foglio ? 'Metti ' : 'Usa ') + scritto + '</button>' : '') + '</div></div>';
+    } else if (o.foglio) {
       var chi = o.rep.persone.filter(function (p) { return p[0] === o.foglio; })[0], adesso = o.turni[o.foglio][o.giorno];
-      var scelte = ore(5, 23).concat(['23:30']);
-      var tendina = function (nome, vuota) { return '<select id="' + nome + '">' + (vuota ? '<option value="">—</option>' : '') + scelte.map(function (x) { return '<option>' + x + '</option>'; }).join('') + '</select>'; };
       html += '<div class="velo" data-chiudi="1"><div class="foglio" role="dialog" aria-label="Scegli il turno"><h3>' + esc(chi[1]) + '</h3><p class="tenue">' + GIORNI[o.giorno] + (adesso ? ', adesso ' + esc(casellaDetta(adesso)) : '') + '</p>' +
         '<button type="button" class="interruttore" data-fai="tutta" aria-pressed="' + !!o.tutta + '">Stesso turno per tutta la settimana</button>' +
-        '<div class="griglia">' + o.rep.turni.map(function (c) { return '<button type="button" class="ora" data-cella="' + c + '" aria-pressed="' + (c === adesso) + '">' + esc(casellaDetta(c)).replace(' · ', '<small>') + (c.indexOf('+') > 0 ? '</small>' : '') + '</button>'; }).join('') +
-        o.rep.assenze.map(function (a) { return '<button type="button" class="ora assenza" data-cella="s:' + esc(a[0]) + '" aria-pressed="' + (adesso === 's:' + a[0]) + '">' + esc(a[1]) + '</button>'; }).join('') +
-        '<button type="button" class="ora piano" data-cella="">Lascia vuoto</button><button type="button" class="ora piano" data-fai="a-mano">Altro orario</button></div>' +
-        (o.aMano ? '<div class="ore-a-mano"><div><label for="e1">Entra</label>' + tendina('e1') + '</div><div><label for="u1">Esce</label>' + tendina('u1') + '</div>' +
-          '<div><label for="e2">Rientra, se è spezzato</label>' + tendina('e2', true) + '</div><div><label for="u2">Esce</label>' + tendina('u2', true) + '</div></div>' +
-          '<button type="button" class="bt intero" data-fai="metti-a-mano" style="margin-top:14px">Metti questo orario</button>' : '') +
-        '</div></div>';
+        '<div class="griglia">' + turni.map(function (c) { return '<button type="button" class="ora" data-cella="' + c + '" aria-pressed="' + (c === adesso) + '">' + esc(casellaDetta(c)).replace(' · ', '<small>') + (c.indexOf('+') > 0 ? '</small>' : '') + '</button>'; }).join('') +
+        o.rep.assenze.map(function (x) { return '<button type="button" class="ora assenza" data-cella="s:' + esc(x[0]) + '" aria-pressed="' + (adesso === 's:' + x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') +
+        '<button type="button" class="ora piano" data-cella="">Lascia vuoto</button><button type="button" class="ora piano" data-fai="a-mano">Orario nuovo</button></div></div></div>';
     }
     pagina.innerHTML = html;
-    if (o.aMano) { document.getElementById('e1').value = '8:00'; document.getElementById('u1').value = '14:00'; }
   }
   function metti(c) {
     (o.tutta ? [0, 1, 2, 3, 4, 5, 6] : [o.giorno]).forEach(function (g) { o.turni[o.foglio][g] = c; });
     o.foglio = null; o.aMano = false; o.tutta = false; salvaBozza(); ridisegna();
   }
+  // Tocco veloce: il turno scelto va dritto nella casella toccata.
+  function pennella(chi, g) { o.turni[chi][g] = o.pennello; salvaBozza(); ridisegna(); }
   function due(t) { var p = t.split(':'); return ('0' + p[0]).slice(-2) + ':' + p[1]; }
   function mandaOrario() {
     var n = vuote();
@@ -499,7 +560,7 @@ p{margin:0 0 12px}
     chiama('orario-apri').then(function (x) {
       if (x.fuori) return fuori(x.errore);
       if (!x.ok) throw new Error(x.errore || 'Non riuscito. Riprova.');
-      o = { rep: x.reparto, giorno: 0, foglio: null, aMano: false, tutta: false, conferma: false };
+      o = { rep: x.reparto, giorno: 0, foglio: null, aMano: false, tutta: false, conferma: false, pennello: null, tabella: ricordo('ingrid-vista-orario') === 'tabella' };
       apriSettimana(settimane()[1].t);
       vai(7);
     }).catch(function (x) { bottone.disabled = false; bottone.textContent = x.message; });
@@ -542,7 +603,7 @@ p{margin:0 0 12px}
     pulsanti();
   }
   function vai(n) { passo = n; disegna(); window.scrollTo(0, 0); }
-  function ridisegna() { var y = window.scrollY, x = (pagina.querySelector('.giorni') || {}).scrollLeft || 0; disegna(); var s = pagina.querySelector('.giorni'); if (s) s.scrollLeft = x; window.scrollTo(0, y); }
+  function ridisegna() { var y = window.scrollY, scorrono = ['.giorni', '.pennelli', '.larga', '.foglio'], x = scorrono.map(function (c) { var s = pagina.querySelector(c); return s ? [s.scrollLeft, s.scrollTop] : [0, 0]; }); disegna(); scorrono.forEach(function (c, k) { var s = pagina.querySelector(c); if (s) { s.scrollLeft = x[k][0]; s.scrollTop = x[k][1]; } }); window.scrollTo(0, y); }
 
   function invia() {
     var dati = { cosa: r.s.k, testo: r.s.k === 'altro' ? r.s.t : '', ora: r.ora, collega: r.collega, giorno: r.giorno, fino: r.piu && r.s.k !== 'cambio' ? r.fino : '', motivo: r.motivo, nota: r.nota.trim() };
@@ -567,7 +628,7 @@ p{margin:0 0 12px}
     }
     if (e.target.dataset && e.target.dataset.chiudiInfo) return informazioni(false);
     // Toccare fuori dal foglio dei turni lo chiude.
-    if (o && o.foglio && e.target.dataset && e.target.dataset.chiudi) { o.foglio = null; o.aMano = false; o.tutta = false; return ridisegna(); }
+    if (o && (o.foglio || o.aMano) && e.target.dataset && e.target.dataset.chiudi) { o.foglio = null; o.aMano = false; o.tutta = false; return ridisegna(); }
     var b = e.target.closest('button');
     if (!b || !d) return;
     var q = b.dataset;
@@ -576,14 +637,23 @@ p{margin:0 0 12px}
     if (passo === 7) {
       if (q.os) { apriSettimana(q.os); return ridisegna(); }
       if (q.og !== undefined) { o.giorno = Number(q.og); return ridisegna(); }
-      if (q.chi) { o.foglio = Number(q.chi); o.aMano = false; o.tutta = false; return ridisegna(); }
+      if (q.vista) { o.tabella = q.vista === 'tabella'; ricordo('ingrid-vista-orario', q.vista); return ridisegna(); }
+      if (q.pn !== undefined) { o.pennello = o.pennello === q.pn ? null : q.pn; return ridisegna(); }
+      if (q.fai === 'nuovo-turno') { o.foglio = null; o.aMano = { ore: [], mezza: false }; return ridisegna(); }
+      if (q.chi) { if (attivo()) return pennella(Number(q.chi), o.giorno); o.foglio = Number(q.chi); o.aMano = false; o.tutta = false; return ridisegna(); }
+      if (q.tc) { var dove = q.tc.split(':'); if (attivo()) return pennella(Number(dove[0]), Number(dove[1])); o.giorno = Number(dove[1]); o.foglio = Number(dove[0]); o.aMano = false; o.tutta = false; return ridisegna(); }
+      if (q.h) { o.aMano.ore.push(q.h); o.aMano.mezza = false; return ridisegna(); }
+      if (q.fai === 'mezza') { o.aMano.mezza = !o.aMano.mezza; return ridisegna(); }
+      if (q.fai === 'via-ultima') { o.aMano.ore.pop(); return ridisegna(); }
       if (q.cella !== undefined) return metti(q.cella);
       if (q.fai === 'tutta') { o.tutta = !o.tutta; return ridisegna(); }
-      if (q.fai === 'a-mano') { o.aMano = true; return ridisegna(); }
+      if (q.fai === 'a-mano') { o.aMano = { ore: [], mezza: false }; return ridisegna(); }
       if (q.fai === 'metti-a-mano') {
-        var v = function (n) { return document.getElementById(n).value; }, e1 = v('e1'), u1 = v('u1'), e2 = v('e2'), u2 = v('u2');
-        if (due(u1) <= due(e1) || (e2 || u2) && (!e2 || !u2 || due(e2) < due(u1) || due(u2) <= due(e2))) return;
-        return metti(due(e1) + '-' + due(u1) + (e2 ? '+' + due(e2) + '-' + due(u2) : ''));
+        var h = o.aMano.ore; if (h.length !== 2 && h.length !== 4) return;
+        var nuovo = h[0] + '-' + h[1] + (h.length === 4 ? '+' + h[2] + '-' + h[3] : '');
+        ricordaTurno(nuovo);
+        if (o.foglio) return metti(nuovo);
+        o.pennello = nuovo; o.aMano = false; return ridisegna();
       }
       if (q.fai === 'come-ieri') { if (o.giorno) { Object.keys(o.turni).forEach(function (k) { o.turni[k][o.giorno] = o.turni[k][o.giorno - 1]; }); salvaBozza(); } return ridisegna(); }
       if (q.fai === 'svuota') { if (window.confirm('Svuotare tutta la settimana?')) { Object.keys(o.turni).forEach(function (k) { o.turni[k] = ['', '', '', '', '', '', '']; }); salvaBozza(); } return ridisegna(); }
