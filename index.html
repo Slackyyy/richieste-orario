@@ -157,13 +157,21 @@ p{margin:0 0 12px}
 .pennello.piano{background:transparent;box-shadow:none;border-color:var(--riga);font:400 15px/1 system-ui,sans-serif}
 .pennello[aria-pressed=true]{background:var(--rosso);color:#fff;border-color:var(--rosso)}
 .viste{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 12px}
-.viste button{min-height:44px;background:var(--carta);border:2px solid transparent;border-radius:12px;box-shadow:var(--ombra);font-size:15px}
+.azioni{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.azioni .pennello{min-height:40px;font-size:14px;padding:0 12px}
+.pennelli{padding-bottom:8px}
+.viste button{min-height:44px;background:var(--carta);border:2px solid transparent;border-radius:12px;box-shadow:var(--ombra);font-size:14px}
 .viste button[aria-pressed=true]{border-color:var(--rosso);background:var(--rosso-tenue);font-weight:600}
 .larga{overflow-x:auto;margin:0 -16px;padding:0 16px 6px}
 .tabella-turni{border-collapse:separate;border-spacing:3px;min-width:100%}
 .tabella-turni th{font:400 12px/1.2 system-ui,sans-serif;color:var(--tenue);padding:2px 0}
 .tabella-turni th.festa{color:var(--rosso)}
 .tabella-turni td.chi{position:sticky;left:-16px;z-index:1;background:var(--banco);font-size:13px;line-height:1.15;min-width:86px;max-width:86px;padding:0 4px 0 16px;overflow:hidden;text-overflow:ellipsis}
+.tabella-turni th button,.tabella-turni td.chi button{display:block;width:100%;background:none;border:0;padding:6px 0;font:inherit;color:inherit;text-align:inherit}
+.tabella-turni td.chi button{min-height:44px;overflow:hidden;text-overflow:ellipsis}
+.tabella-turni.pronta th button,.tabella-turni.pronta td.chi button{text-decoration:underline;text-decoration-style:dotted;text-underline-offset:3px}
+.tabella-turni tr.primo td.chi,.riga-turno.primo{outline:3px solid var(--rosso);outline-offset:-3px;border-radius:10px}
+.due.tre-voci button{font-size:14px;padding:0 4px}
 .tc{display:block;width:58px;min-height:44px;padding:2px;background:var(--carta);border:0;border-radius:8px;box-shadow:var(--ombra);font:600 15px/1.1 Barlow,system-ui,sans-serif}
 .tc.assenza{color:var(--timbro);font-size:13px}
 .tc.niente{background:transparent;box-shadow:none;border:1px dashed var(--tenue)}
@@ -454,7 +462,7 @@ p{margin:0 0 12px}
   // La settimana si apre piena: quello che avevi lasciato; altrimenti l'ultima settimana fatta,
   // con sopra quello che in InGrid c'è già per quella settimana (per esempio le ferie).
   function apriSettimana(t) {
-    o.settimana = t; o.conferma = false;
+    o.settimana = t; o.conferma = false; o.storia = []; o.primo = null;
     var bozza = null;
     try { bozza = JSON.parse(ricordo(chiaveBozza()) || 'null'); } catch (x) { /* si riparte */ }
     var base = o.rep.base || {}, gia = o.rep.settimane[t] || {};
@@ -464,6 +472,19 @@ p{margin:0 0 12px}
       o.turni[p[0]] = [0, 1, 2, 3, 4, 5, 6].map(function (n) { return g[n] || b[n] || ''; });
     });
   }
+  // Prima di ogni cambio si tiene da parte com'era: «Annulla» torna indietro di un passo.
+  function tieni() { o.storia.push(JSON.stringify(o.turni)); if (o.storia.length > 40) o.storia.shift(); }
+  // Riparte da un'altra settimana (o da vuoto), tenendo quello che in InGrid c'è già, per esempio le ferie.
+  function ripartiDa(cosa) {
+    tieni();
+    var da = cosa === 'vuoto' ? {} : o.rep[cosa] || {}, gia = cosa === 'vuoto' ? {} : o.rep.settimane[o.settimana] || {};
+    o.rep.persone.forEach(function (p) {
+      var b = da[p[0]] || [], g = gia[p[0]] || [];
+      o.turni[p[0]] = [0, 1, 2, 3, 4, 5, 6].map(function (k) { return g[k] || b[k] || ''; });
+    });
+    o.riparti = false; salvaBozza(); ridisegna();
+  }
+  function piena(x) { return x && Object.keys(x).length > 0; }
   function salvaBozza() { ricordo(chiaveBozza(), JSON.stringify(o.turni)); o.conferma = false; }
   function vuote() { var n = 0; Object.keys(o.turni).forEach(function (k) { o.turni[k].forEach(function (c) { if (!c) n++; }); }); return n; }
   // I turni fra cui scegliere: quelli di InGrid, quelli nuovi scritti da questo telefono e quelli già nella settimana.
@@ -481,34 +502,47 @@ p{margin:0 0 12px}
     ricordo(chiaveMiei(), JSON.stringify(miei.slice(0, 12)));
   }
   function attivo() { return o.pennello !== null && o.pennello !== undefined; }
+  var SCAMBIO = '@scambio';
+  function scambia() { return o.pennello === SCAMBIO; }
+  function aiuto() {
+    if (scambia()) return o.primo ? 'Ora tocca la seconda persona: si scambiano tutta la settimana.' : 'Tocca le due persone da scambiare: si scambiano tutta la settimana.';
+    if (!attivo()) return 'Scegli un turno qui sotto, poi tocca tutte le caselle che lo prendono.';
+    return 'Tocca le caselle per «' + esc(casellaDetta(o.pennello) || 'vuoto') + '».' + (o.tabella ? ' Un nome riempie tutta la sua settimana, un giorno tutto il reparto.' : '');
+  }
   function passoOrario() {
     var lunedi = giorno(o.settimana), turni = tuttiTurni();
+    var comandi = '<button type="button" data-fai="annulla"' + (o.storia.length ? '' : ' disabled') + '>Annulla</button><button type="button" data-fai="riparti">Riparti da…</button></div>';
     var data = function (k) { return new Date(lunedi.getFullYear(), lunedi.getMonth(), lunedi.getDate() + k).getDate(); };
     var html = '<h1>Orario ' + esc(o.rep.nome) + '</h1><div class="tre">' + settimane().map(function (s) {
       return '<button type="button" data-os="' + s.t + '" aria-pressed="' + (o.settimana === s.t) + '">' + s.nome.replace(' settimana', '').replace('Fra due settimane', 'Fra due') + '<small>' + s.giorni + '</small></button>';
     }).join('') + '</div><div class="viste"><button type="button" data-vista="giorno" aria-pressed="' + !o.tabella + '">Un giorno alla volta</button><button type="button" data-vista="tabella" aria-pressed="' + !!o.tabella + '">Tutta la settimana</button></div>' +
-      '<h2>Tocco veloce<small>' + (attivo() ? 'Ora tocca le caselle che prendono «' + esc(casellaDetta(o.pennello) || 'vuoto') + '». Ritocca il turno per smettere.' : 'Scegli un turno qui sotto, poi tocca tutte le caselle che lo prendono.') + '</small></h2><div class="pennelli">' +
+      '<h2>Tocco veloce<small>' + aiuto() + '</small></h2><div class="pennelli">' +
       turni.map(function (c) { return '<button type="button" class="pennello" data-pn="' + c + '" aria-pressed="' + (o.pennello === c) + '">' + esc(casellaDetta(c)) + '</button>'; }).join('') +
       o.rep.assenze.map(function (x) { return '<button type="button" class="pennello assenza" data-pn="s:' + esc(x[0]) + '" aria-pressed="' + (o.pennello === 's:' + x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') +
-      '<button type="button" class="pennello piano" data-pn="" aria-pressed="' + (o.pennello === '') + '">Vuoto</button><button type="button" class="pennello piano" data-fai="nuovo-turno">+ Orario nuovo</button>' + (mieiTurni().length ? '<button type="button" class="pennello piano" data-fai="togli-turni">Togli un turno</button>' : '') + '</div>';
+      '<button type="button" class="pennello piano" data-pn="" aria-pressed="' + (o.pennello === '') + '">Vuoto</button></div><div class="azioni"><button type="button" class="pennello piano" data-pn="' + SCAMBIO + '" aria-pressed="' + scambia() + '">Scambia due persone</button><button type="button" class="pennello piano" data-fai="nuovo-turno">+ Orario nuovo</button>' + (mieiTurni().length ? '<button type="button" class="pennello piano" data-fai="togli-turni">Togli un turno</button>' : '') + '</div>';
     if (o.tabella) {
-      html += '<div class="larga"><table class="tabella-turni"><thead><tr><th></th>' + GIORNI.map(function (g, k) { return '<th' + (k === 6 ? ' class="festa"' : '') + '>' + g.slice(0, 3) + ' ' + data(k) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      html += '<div class="due">' + comandi + '<div class="larga"><table class="tabella-turni' + (attivo() ? ' pronta' : '') + '"><thead><tr><th></th>' + GIORNI.map(function (g, k) { return '<th' + (k === 6 ? ' class="festa"' : '') + '><button type="button" data-colonna="' + k + '">' + g.slice(0, 3) + ' ' + data(k) + '</button></th>'; }).join('') + '</tr></thead><tbody>' +
         o.rep.persone.map(function (p) {
-          return '<tr><td class="chi">' + esc(p[1]) + '</td>' + o.turni[p[0]].map(function (c, k) {
+          return '<tr' + (o.primo === p[0] ? ' class="primo"' : '') + '><td class="chi"><button type="button" data-riga="' + p[0] + '">' + esc(p[1]) + '</button></td>' + o.turni[p[0]].map(function (c, k) {
             var detta = casellaDetta(c), assenza = c.indexOf('s:') === 0;
             return '<td><button type="button" class="tc' + (!c ? ' niente' : assenza ? ' assenza' : '') + '" data-tc="' + p[0] + ':' + k + '" aria-label="' + esc(p[1] + ', ' + GIORNI[k] + ': ' + (detta || 'da mettere')) + '">' + (assenza && detta.length > 7 ? esc(detta.slice(0, 6)) + '.' : esc(detta).replace(' · ', '<br>')) + '</button></td>';
           }).join('') + '</tr>';
-        }).join('') + '</tbody></table></div><div class="due"><button type="button" data-fai="svuota">Svuota tutto</button></div>';
+        }).join('') + '</tbody></table></div>';
     } else {
       html += '<h2>Che giorno</h2><div class="giorni">' + GIORNI.map(function (g, k) {
         return '<button type="button" class="giorno' + (k === 6 ? ' festa' : '') + '" data-og="' + k + '" aria-pressed="' + (o.giorno === k) + '"><span>' + g.slice(0, 3) + '</span><b>' + data(k) + '</b></button>';
-      }).join('') + '</div><div class="due"><button type="button" data-fai="come-ieri"' + (o.giorno ? '' : ' disabled') + '>Come ' + (o.giorno ? GIORNI[o.giorno - 1] : 'ieri') + '</button>' +
-        '<button type="button" data-fai="svuota">Svuota tutto</button></div><div class="turni">' + o.rep.persone.map(function (p) {
+      }).join('') + '</div><div class="due tre-voci"><button type="button" data-fai="come-ieri"' + (o.giorno ? '' : ' disabled') + '>Come ' + (o.giorno ? GIORNI[o.giorno - 1] : 'ieri') + '</button>' +
+        comandi + '<div class="turni">' + o.rep.persone.map(function (p) {
           var c = o.turni[p[0]][o.giorno], detta = casellaDetta(c);
-          return '<button type="button" class="riga-turno" data-chi="' + p[0] + '"><span>' + esc(p[1]) + '</span><b class="' + (!c ? 'niente' : c.indexOf('s:') === 0 ? 'assenza' : '') + '">' + (detta ? esc(detta) : 'da mettere') + '</b></button>';
+          return '<button type="button" class="riga-turno' + (o.primo === p[0] ? ' primo' : '') + '" data-chi="' + p[0] + '"><span>' + esc(p[1]) + '</span><b class="' + (!c ? 'niente' : c.indexOf('s:') === 0 ? 'assenza' : '') + '">' + (detta ? esc(detta) : 'da mettere') + '</b></button>';
         }).join('') + '</div>';
     }
-    if (o.togli) {
+    if (o.riparti) {
+      html += '<div class="velo" data-chiudi="1"><div class="foglio" role="dialog" aria-label="Riparti da"><h3>Riparti da…</h3><p class="tenue">Sostituisce quello che c’è in questa settimana. Se sbagli, c’è «Annulla».</p><div class="turni" style="margin-top:10px">' +
+        (piena(o.rep.base) ? '<button type="button" class="riga-turno" data-da="base"><span>L’ultima settimana fatta</span></button>' : '') +
+        (piena(o.rep.prima) ? '<button type="button" class="riga-turno" data-da="prima"><span>La settimana prima ancora</span></button>' : '') +
+        '<button type="button" class="riga-turno" data-da="vuoto"><span>Tutto vuoto</span></button></div></div></div>';
+    } else if (o.togli) {
       var miei = mieiTurni();
       html += '<div class="velo" data-chiudi="1"><div class="foglio" role="dialog" aria-label="Togli un turno"><h3>Togli un turno</h3><p class="tenue">Qui ci sono i turni nuovi scritti da questo telefono. Quelli che arrivano da InGrid restano.</p><div class="turni" style="margin-top:10px">' +
         miei.map(function (c) { return '<button type="button" class="riga-turno" data-via="' + c + '"><span>' + esc(casellaDetta(c)) + '</span><b class="niente">Togli</b></button>'; }).join('') +
@@ -537,11 +571,19 @@ p{margin:0 0 12px}
     pagina.innerHTML = html;
   }
   function metti(c) {
+    tieni();
     (o.tutta ? [0, 1, 2, 3, 4, 5, 6] : [o.giorno]).forEach(function (g) { o.turni[o.foglio][g] = c; });
     o.foglio = null; o.aMano = false; o.tutta = false; salvaBozza(); ridisegna();
   }
   // Tocco veloce: il turno scelto va dritto nella casella toccata.
-  function pennella(chi, g) { o.turni[chi][g] = o.pennello; salvaBozza(); ridisegna(); }
+  function pennella(chi, g) { tieni(); o.turni[chi][g] = o.pennello; salvaBozza(); ridisegna(); }
+  // Scambio: la prima persona toccata resta segnata, la seconda fa lo scambio di tutta la settimana.
+  function scegliPerScambio(chi) {
+    if (o.primo === null || o.primo === undefined) o.primo = chi;
+    else if (o.primo === chi) o.primo = null;
+    else { tieni(); var a = o.turni[o.primo]; o.turni[o.primo] = o.turni[chi]; o.turni[chi] = a; o.primo = null; o.pennello = null; salvaBozza(); }
+    ridisegna();
+  }
   function due(t) { var p = t.split(':'); return ('0' + p[0]).slice(-2) + ':' + p[1]; }
   function mandaOrario() {
     var n = vuote();
@@ -633,7 +675,7 @@ p{margin:0 0 12px}
     }
     if (e.target.dataset && e.target.dataset.chiudiInfo) return informazioni(false);
     // Toccare fuori dal foglio dei turni lo chiude.
-    if (o && (o.foglio || o.aMano || o.togli) && e.target.dataset && e.target.dataset.chiudi) { o.togli = false; o.foglio = null; o.aMano = false; o.tutta = false; return ridisegna(); }
+    if (o && (o.foglio || o.aMano || o.togli || o.riparti) && e.target.dataset && e.target.dataset.chiudi) { o.togli = false; o.riparti = false; o.foglio = null; o.aMano = false; o.tutta = false; return ridisegna(); }
     var b = e.target.closest('button');
     if (!b || !d) return;
     var q = b.dataset;
@@ -643,13 +685,26 @@ p{margin:0 0 12px}
       if (q.os) { apriSettimana(q.os); return ridisegna(); }
       if (q.og !== undefined) { o.giorno = Number(q.og); return ridisegna(); }
       if (q.vista) { o.tabella = q.vista === 'tabella'; ricordo('ingrid-vista-orario', q.vista); return ridisegna(); }
-      if (q.pn !== undefined) { o.pennello = o.pennello === q.pn ? null : q.pn; return ridisegna(); }
+      if (q.pn !== undefined) { o.pennello = o.pennello === q.pn ? null : q.pn; o.primo = null; return ridisegna(); }
+      if (q.fai === 'annulla') { if (o.storia.length) { o.turni = JSON.parse(o.storia.pop()); o.primo = null; salvaBozza(); } return ridisegna(); }
+      if (q.fai === 'riparti') { o.riparti = true; return ridisegna(); }
+      if (q.da) return ripartiDa(q.da);
+      if (q.riga) {
+        var chiRiga = Number(q.riga);
+        if (scambia()) return scegliPerScambio(chiRiga);
+        if (attivo()) { tieni(); o.turni[chiRiga] = [0, 1, 2, 3, 4, 5, 6].map(function () { return o.pennello; }); salvaBozza(); }
+        return ridisegna();
+      }
+      if (q.colonna !== undefined) {
+        if (attivo() && !scambia()) { tieni(); Object.keys(o.turni).forEach(function (k) { o.turni[k][Number(q.colonna)] = o.pennello; }); salvaBozza(); }
+        return ridisegna();
+      }
       if (q.fai === 'togli-turni') { o.togli = true; return ridisegna(); }
       if (q.fai === 'chiudi-togli') { o.togli = false; return ridisegna(); }
       if (q.via) { ricordo(chiaveMiei(), JSON.stringify(mieiTurni().filter(function (x) { return x !== q.via; }))); if (o.pennello === q.via) o.pennello = null; return ridisegna(); }
       if (q.fai === 'nuovo-turno') { o.foglio = null; o.aMano = { ore: [], mezza: false }; return ridisegna(); }
-      if (q.chi) { if (attivo()) return pennella(Number(q.chi), o.giorno); o.foglio = Number(q.chi); o.aMano = false; o.tutta = false; return ridisegna(); }
-      if (q.tc) { var dove = q.tc.split(':'); if (attivo()) return pennella(Number(dove[0]), Number(dove[1])); o.giorno = Number(dove[1]); o.foglio = Number(dove[0]); o.aMano = false; o.tutta = false; return ridisegna(); }
+      if (q.chi) { if (scambia()) return scegliPerScambio(Number(q.chi)); if (attivo()) return pennella(Number(q.chi), o.giorno); o.foglio = Number(q.chi); o.aMano = false; o.tutta = false; return ridisegna(); }
+      if (q.tc) { var dove = q.tc.split(':'); if (scambia()) return scegliPerScambio(Number(dove[0])); if (attivo()) return pennella(Number(dove[0]), Number(dove[1])); o.giorno = Number(dove[1]); o.foglio = Number(dove[0]); o.aMano = false; o.tutta = false; return ridisegna(); }
       if (q.h) { o.aMano.ore.push(q.h); o.aMano.mezza = false; return ridisegna(); }
       if (q.fai === 'mezza') { o.aMano.mezza = !o.aMano.mezza; return ridisegna(); }
       if (q.fai === 'via-ultima') { o.aMano.ore.pop(); return ridisegna(); }
@@ -663,8 +718,7 @@ p{margin:0 0 12px}
         if (o.foglio) return metti(nuovo);
         o.pennello = nuovo; o.aMano = false; return ridisegna();
       }
-      if (q.fai === 'come-ieri') { if (o.giorno) { Object.keys(o.turni).forEach(function (k) { o.turni[k][o.giorno] = o.turni[k][o.giorno - 1]; }); salvaBozza(); } return ridisegna(); }
-      if (q.fai === 'svuota') { if (window.confirm('Svuotare tutta la settimana?')) { Object.keys(o.turni).forEach(function (k) { o.turni[k] = ['', '', '', '', '', '', '']; }); salvaBozza(); } return ridisegna(); }
+      if (q.fai === 'come-ieri') { if (o.giorno) { tieni(); Object.keys(o.turni).forEach(function (k) { o.turni[k][o.giorno] = o.turni[k][o.giorno - 1]; }); salvaBozza(); } return ridisegna(); }
       if (q.fai === 'avanti') return mandaOrario();
     }
     if (q.fai === 'senza-app') { ricordo('ingrid-senza-app', '1'); return disegna(); }
