@@ -193,6 +193,11 @@ body.orario h1{font-size:24px;margin:2px 0 8px}
 .riga-turno b.pillola{padding:6px 10px;border-radius:8px}
 .riga-turno.primo{outline:3px solid var(--rosso);outline-offset:-3px}
 .due.tre-voci button{font-size:14px;padding:0 4px}
+.barra p.manca{color:var(--testo);font-size:14px;font-weight:600;margin-bottom:8px}
+h2.tocca-a-te{animation:toccaATe 1.2s ease 2;scroll-margin-top:12px}
+@keyframes toccaATe{50%{color:var(--timbro)}}
+@media (prefers-reduced-motion:reduce){h2.tocca-a-te{animation:none}}
+.barra p.gia{color:var(--testo);font-size:14px;line-height:1.35;margin-bottom:8px}
 .barra p.aiuto{display:flex;justify-content:space-between;gap:10px;color:var(--tenue);font-size:13px;line-height:1.25;margin-bottom:6px}
 .barra p.aiuto span{flex:0 0 auto;color:var(--testo);font-weight:600}
 .barra div.pennelli{display:flex;gap:6px;max-width:none;overflow-x:auto;margin:0 -16px 8px;padding:2px 16px 4px;scrollbar-width:none}
@@ -229,7 +234,7 @@ body.orario .barra .bt{min-height:50px}
   var pagina = document.getElementById('pagina'), barra = document.getElementById('barra'), passi = document.getElementById('passi');
   var iPhone = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var installata = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
-  var TIPI = { libero: 'Il giorno libero', fine: 'Finire entro una certa ora', inizio: 'Iniziare da una certa ora in poi', spezzato: 'Il turno spezzato' };
+  var TIPI = { libero: 'Il giorno libero', fine: 'Finire entro una certa ora', inizio: 'Iniziare da una certa ora in poi', spezzato: 'Il turno spezzato', continuo: 'Il turno continuo' };
 
   function ricordo(chiave, valore) {
     try {
@@ -402,7 +407,7 @@ body.orario .barra .bt{min-height:50px}
         return '<button type="button" class="scelta" data-collega="' + c.i + '" aria-pressed="' + (r.collega === c.i) + '">' + esc(c.n) + '</button>';
       }).join('') + '</div>';
     }
-    html += '<h2>Che giorno</h2>' + striscia('giorno', '', r.giorno, r.piu && r.fino ? [r.giorno, r.fino] : null);
+    html += '<h2 id="che-giorno">Che giorno' + (r.giorno ? '' : '<small>Tocca il giorno qui sotto.</small>') + '</h2>' + striscia('giorno', '', r.giorno, r.piu && r.fino ? [r.giorno, r.fino] : null);
     if (k !== 'cambio') {
       html += '<button type="button" class="interruttore" data-fai="piu" aria-pressed="' + r.piu + '">Sono più giorni di fila</button>';
       if (r.piu && r.giorno) html += '<h2>Fino a che giorno</h2>' + striscia('fino', r.giorno, r.fino, null);
@@ -670,6 +675,9 @@ body.orario .barra .bt{min-height:50px}
   }
 
   function altro() { return (r.motivo || '').toLowerCase() === 'altro'; }
+  // Le richieste già mandate da questo telefono per gli stessi giorni.
+  function tocca(x, dati) { return !!x.g && x.g <= (dati.fino || dati.giorno) && (x.f || x.g) >= dati.giorno; }
+  function uguale(x, dati) { return x.k === dati.cosa && (x.o || '') === (dati.ora || '') && (x.t || '') === (dati.testo || '') && x.g === dati.giorno && (x.f || '') === (dati.fino || '') && (x.c || 0) === (dati.collega || 0); }
   function manca() {
     if (passo === 1) return r.s ? '' : 'Scegli cosa ti serve';
     if (passo === 2) {
@@ -697,7 +705,12 @@ body.orario .barra .bt{min-height:50px}
         '<button type="button" class="bt" data-fai="avanti"' + (manca() ? ' disabled' : '') + '>Invia la foto</button></div>';
       return;
     }
-    barra.innerHTML = (errore ? '<p role="alert">' + esc(errore) + '</p>' : '') + '<div><button type="button" class="bt piano" data-fai="indietro">' + (passo === 1 ? 'Annulla' : 'Indietro') + '</button>' +
+    if (passo === 3 && r.prima) {
+      barra.innerHTML = (errore ? '<p role="alert">' + esc(errore) + '</p>' : '') + '<p class="gia">Per ' + (r.fino && r.piu ? 'questi giorni' : 'questo giorno') + ' hai già chiesto: <b>' + r.prima.map(function (x) { return esc(x.cosa); }).join('</b> e <b>') + '</b>. Vuoi aggiungere questa o metterla al suo posto?</p>' +
+        '<div><button type="button" class="bt piano" data-fai="aggiungi">Aggiungi</button><button type="button" class="bt" data-fai="alposto">Al suo posto</button></div><button type="button" class="collegamento-info" data-fai="indietro">Indietro</button>';
+      return;
+    }
+    barra.innerHTML = (errore ? '<p role="alert">' + esc(errore) + '</p>' : manca() ? '<p class="manca">' + esc(manca()) + '</p>' : '') + '<div><button type="button" class="bt piano" data-fai="indietro">' + (passo === 1 ? 'Annulla' : 'Indietro') + '</button>' +
       '<button type="button" class="bt" data-fai="avanti"' + (manca() ? ' disabled' : '') + '>' + (passo === 3 ? 'Invia la richiesta' : 'Avanti') + '</button></div>';
   }
   function disegna() {
@@ -707,19 +720,26 @@ body.orario .barra .bt{min-height:50px}
     (passo === 7 ? passoOrario : passo === 5 ? passoFoto : [casa, passoCosa, passoQuando, passoPerche][passo])();
     pulsanti();
   }
-  function vai(n) { passo = n; disegna(); window.scrollTo(0, 0); }
+  function vai(n) { passo = n; if (r) r.prima = null; disegna(); window.scrollTo(0, 0); }
   function ridisegna() { var y = window.scrollY, scorrono = ['.giorni', '.pennelli', '.larga', '.foglio'], x = scorrono.map(function (c) { var s = document.querySelector(c); return s ? [s.scrollLeft, s.scrollTop] : [0, 0]; }); disegna(); scorrono.forEach(function (c, k) { var s = document.querySelector(c); if (s) { s.scrollLeft = x[k][0]; s.scrollTop = x[k][1]; } }); window.scrollTo(0, y); }
 
-  function invia() {
+  // alPosto: true = prende il posto di quelle già mandate per quei giorni, false = si aggiunge; senza, prima si guarda se ce ne sono.
+  function invia(alPosto) {
     var dati = { cosa: r.s.k, testo: r.s.k === 'altro' ? r.s.t : '', ora: r.ora, collega: r.collega, giorno: r.giorno, fino: r.piu && r.s.k !== 'cambio' ? r.fino : '', motivo: r.motivo, nota: r.nota.trim() };
-    var bottone = barra.querySelector('[data-fai=avanti]');
-    bottone.disabled = true; bottone.textContent = 'Invio…';
+    var prima = passate().filter(function (x) { return tocca(x, dati); });
+    if (prima.some(function (x) { return uguale(x, dati); })) return pulsanti('Questa richiesta l’hai già mandata: la trovi in «Le tue richieste».');
+    if (alPosto === undefined && prima.length) { r.prima = prima; return pulsanti(); }
+    dati.alposto = alPosto === true;
+    barra.innerHTML = '<div><button type="button" class="bt" disabled>Invio…</button></div>';
     chiama('chiedi', dati).then(function (x) {
       if (x.fuori) return fuori(x.errore);
       if (!x.ok) throw new Error(x.errore || 'Non riuscito. Riprova.');
       var ora = new Date();
       var ultima = { cosa: cosaDetta(r), quando: quandoDetto(r), motivo: r.motivo + (r.nota.trim() && !altro() ? ', ' + r.nota.trim() : altro() ? ': ' + r.nota.trim() : ''),
         inviata: ora.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) + ' alle ' + ora.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) };
+      ultima.k = dati.cosa; ultima.o = dati.ora; ultima.t = dati.testo; ultima.g = dati.giorno; ultima.f = dati.fino; ultima.c = dati.collega;
+      if (dati.alposto) ricordo('ingrid-passate', JSON.stringify(passate().filter(function (x) { return !tocca(x, dati); })));
+      r.prima = null;
       ricordaPassata(ultima, dati.fino || dati.giorno);
       passo = 4; passi.hidden = true; inviata(ultima); pulsanti(); window.scrollTo(0, 0);
     }).catch(function (x) { pulsanti(x.message); });
@@ -786,11 +806,19 @@ body.orario .barra .bt{min-height:50px}
     if (q.fai === 'foto') { f = { settimana: (f && f.settimana) || settimane()[1].t, dati: '', url: '' }; return vai(5); }
     if (q.settimana) { f.settimana = q.settimana; return ridisegna(); }
     if (q.fai === 'avanti' && passo === 5) { if (!manca()) inviaFoto(); return; }
+    if (q.fai === 'aggiungi') return invia(false);
+    if (q.fai === 'alposto') return invia(true);
     if (q.fai === 'indietro') return vai(passo - 1);
     if (q.fai === 'avanti') { if (manca()) return; return passo === 3 ? invia() : vai(passo + 1); }
     if (q.vai) return vai(Number(q.vai));
     if (q.cosa !== undefined) { var s = scelte[Number(q.cosa)]; if (r.s !== s) { r.s = s; r.ora = ''; r.collega = 0; r.collegaNome = ''; } return vai(2); } // scelto: si va avanti da soli
-    if (q.ora) { r.ora = q.ora; return ridisegna(); }
+    if (q.ora) {
+      r.ora = q.ora; ridisegna();
+      // Scelta l'ora manca ancora il giorno: lo si porta sotto gli occhi.
+      var poi = document.getElementById('che-giorno');
+      if (poi && !r.giorno) { poi.scrollIntoView({ block: 'start', behavior: 'smooth' }); poi.classList.add('tocca-a-te'); }
+      return;
+    }
     if (q.collega) { r.collega = Number(q.collega); r.collegaNome = b.textContent; return ridisegna(); }
     if (q.giorno) { r.giorno = q.giorno; if (r.fino && r.fino < r.giorno) r.fino = ''; return ridisegna(); }
     if (q.fino) { r.fino = q.fino; return ridisegna(); }
@@ -805,7 +833,12 @@ body.orario .barra .bt{min-height:50px}
       .concat(d.extra.map(function (t) { return { k: 'altro', t: t }; }));
   }
 
-  if (!SCRIPT || SCRIPT.indexOf('@@') === 0) { pagina.innerHTML = '<p class="vuoto tenue">L’app non è ancora pronta.</p>'; return; }
+  if (!SCRIPT || SCRIPT.indexOf('@@') === 0) {
+    // Un pezzo dell'app non si è caricato (rete assente o sito in aggiornamento): si riprova, non si resta fermi.
+    pagina.innerHTML = '<p class="vuoto tenue">L’app non si è caricata del tutto. Controlla la connessione e riprova.</p><button type="button" class="bt intero" id="riprova">Riprova</button>';
+    document.getElementById('riprova').addEventListener('click', function () { location.reload(); });
+    return;
+  }
   if (!accesso) { senzaAccesso(); return; }
   // Subito quello che il telefono ricorda, poi quello fresco.
   try { var vecchia = JSON.parse(ricordo('ingrid-scheda') || 'null'); if (vecchia && vecchia.di === accesso) { apri(vecchia.d); disegna(); } } catch (x) { /* si aspetta la rete */ }
