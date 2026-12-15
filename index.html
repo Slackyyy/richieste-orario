@@ -574,7 +574,7 @@ body.orario .barra .bt{min-height:50px}
     var freccia = function (k, segno, detto) { return '<button type="button" aria-label="' + detto + '"' + (tutte[k] ? ' data-os="' + tutte[k].t + '"' : ' disabled') + '>' + segno + '</button>'; };
     var html = '<h1>Orario ' + esc(o.rep.nome) + '</h1><div class="cambia-settimana">' + freccia(quale - 1, '‹', 'Settimana prima') +
       '<div><b>' + tutte[quale].nome + '</b><small>' + tutte[quale].giorni + '</small></div>' + freccia(quale + 1, '›', 'Settimana dopo') + '</div>' +
-      '<div class="attrezzi"><button type="button" data-fai="annulla"' + (o.storia.length ? '' : ' disabled') + '>Annulla</button><button type="button" data-fai="riparti">Riparti da…</button>' +
+      '<div class="attrezzi"><button type="button" data-fai="annulla"' + (o.storia.length ? '' : ' disabled') + '>Annulla</button><button type="button" data-fai="riparti">Svuota o riparti</button>' +
       '<button type="button" data-pn="' + SCAMBIO + '" aria-pressed="' + scambia() + '">Scambia due</button>' +
       '<button type="button" data-vista="' + (o.tabella ? 'giorno' : 'tabella') + '">' + (o.tabella ? 'Un giorno alla volta' : 'Tutta la settimana') + '</button></div>';
     if (o.tabella) {
@@ -599,10 +599,11 @@ body.orario .barra .bt{min-height:50px}
         }).join('') + '</div>';
     }
     if (o.riparti) {
-      html += '<div class="velo" data-chiudi="1"><div class="foglio" role="dialog" aria-label="Riparti da"><h3>Riparti da…</h3><p class="tenue">Sostituisce quello che c’è in questa settimana. Se sbagli, c’è «Annulla».</p><div class="turni" style="margin-top:10px">' +
-        (piena(o.rep.base) ? '<button type="button" class="riga-turno" data-da="base"><span>L’ultima settimana fatta</span></button>' : '') +
-        (piena(o.rep.prima) ? '<button type="button" class="riga-turno" data-da="prima"><span>La settimana prima ancora</span></button>' : '') +
-        '<button type="button" class="riga-turno" data-da="vuoto"><span>Tutto vuoto</span></button></div></div></div>';
+      html += '<div class="velo" data-chiudi="1"><div class="foglio" role="dialog" aria-label="Svuota o riparti"><h3>Svuota o riparti</h3><p class="tenue">Sostituisce quello che c’è in questa settimana. Se sbagli, c’è «Annulla».</p><div class="turni" style="margin-top:10px">' +
+        '<button type="button" class="riga-turno" data-da="vuoto"><span>Svuota tutti gli orari</span></button>' +
+        (piena(o.rep.base) ? '<button type="button" class="riga-turno" data-da="base"><span>Riparti dall’ultima settimana fatta</span></button>' : '') +
+        (piena(o.rep.prima) ? '<button type="button" class="riga-turno" data-da="prima"><span>Riparti dalla settimana prima ancora</span></button>' : '') +
+        '</div></div></div>';
     } else if (o.togli) {
       var miei = mieiTurni();
       html += '<div class="velo" data-chiudi="1"><div class="foglio" role="dialog" aria-label="Togli un turno"><h3>Togli un turno</h3><p class="tenue">Qui ci sono i turni nuovi scritti da questo telefono. Quelli che arrivano da InGrid restano.</p><div class="turni" style="margin-top:10px">' +
@@ -621,13 +622,18 @@ body.orario .barra .bt{min-height:50px}
         }).join('') + '</div><div class="due"><button type="button" data-fai="via-ultima"' + (q ? '' : ' disabled') + '>Cancella l’ultima</button>' +
         (mieiTurni().length && !q ? '<button type="button" data-fai="togli-turni">Togli un turno salvato</button>' : '') + '</div>' +
         (q === 2 || q === 4 ? '<button type="button" class="bt intero" data-fai="metti-a-mano" style="margin-top:14px">' + (o.foglio ? 'Metti ' : 'Usa ') + scritto + '</button>' : '') + '</div></div>';
+    } else if (o.persona) {
+      var lei = o.rep.persone.filter(function (p) { return p[0] === o.persona; })[0];
+      html += '<div class="velo" data-chiudi="1"><div class="foglio" role="dialog" aria-label="La settimana di una persona"><h3>' + esc(lei[1]) + '</h3><p class="tenue">Tutta la sua settimana. Se sbagli, c’è «Annulla».</p>' +
+        '<div class="turni" style="margin-top:10px"><button type="button" class="riga-turno" data-fai="svuota-persona"><span>Svuota tutti i suoi orari</span></button></div>' +
+        '<p class="tenue" style="margin-top:10px">Per darle lo stesso turno tutta la settimana: scegli il turno in basso, poi tocca il suo nome.</p></div></div>';
     } else if (o.foglio) {
       var chi = o.rep.persone.filter(function (p) { return p[0] === o.foglio; })[0], adesso = o.turni[o.foglio][o.giorno];
       html += '<div class="velo" data-chiudi="1"><div class="foglio" role="dialog" aria-label="Scegli il turno"><h3>' + esc(chi[1]) + '</h3><p class="tenue">' + GIORNI[o.giorno] + (adesso ? ', adesso ' + esc(casellaDetta(adesso)) : '') + '</p>' +
         '<button type="button" class="interruttore" data-fai="tutta" aria-pressed="' + !!o.tutta + '">Stesso turno per tutta la settimana</button>' +
         '<div class="griglia">' + turni.map(function (c) { return '<button type="button" class="ora ' + tinta(c) + '" data-cella="' + c + '" aria-pressed="' + (c === adesso) + '">' + esc(casellaDetta(c)).replace(' · ', '<small>') + (c.indexOf('+') > 0 ? '</small>' : '') + '</button>'; }).join('') +
         assenzeDaScegliere().map(function (x) { return '<button type="button" class="ora assenza" data-cella="s:' + esc(x[0]) + '" aria-pressed="' + (adesso === 's:' + x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') +
-        '<button type="button" class="ora piano" data-cella="">Lascia vuoto</button><button type="button" class="ora piano" data-fai="a-mano">Orario nuovo</button></div></div></div>';
+        '<button type="button" class="ora piano" data-cella="">Lascia vuoto</button><button type="button" class="ora piano" data-fai="svuota-persona">Svuota la sua settimana</button><button type="button" class="ora piano" data-fai="a-mano">Orario nuovo</button></div></div></div>';
     }
     pagina.innerHTML = html;
   }
@@ -753,7 +759,7 @@ body.orario .barra .bt{min-height:50px}
     }
     if (e.target.dataset && e.target.dataset.chiudiInfo) return informazioni(false);
     // Toccare fuori dal foglio dei turni lo chiude.
-    if (o && (o.foglio || o.aMano || o.togli || o.riparti) && e.target.dataset && e.target.dataset.chiudi) { o.togli = false; o.riparti = false; o.foglio = null; o.aMano = false; o.tutta = false; return ridisegna(); }
+    if (o && (o.foglio || o.aMano || o.togli || o.riparti || o.persona) && e.target.dataset && e.target.dataset.chiudi) { o.togli = false; o.riparti = false; o.persona = null; o.foglio = null; o.aMano = false; o.tutta = false; return ridisegna(); }
     var b = e.target.closest('button');
     if (!b || !d) return;
     var q = b.dataset;
@@ -771,6 +777,7 @@ body.orario .barra .bt{min-height:50px}
         var chiRiga = Number(q.riga);
         if (scambia()) return scegliPerScambio(chiRiga);
         if (attivo()) { tieni(); o.turni[chiRiga] = [0, 1, 2, 3, 4, 5, 6].map(function () { return o.pennello; }); salvaBozza(); }
+        else o.persona = chiRiga; // senza un turno scelto: il foglio della persona, per svuotarle la settimana
         return ridisegna();
       }
       if (q.colonna !== undefined) {
@@ -780,6 +787,7 @@ body.orario .barra .bt{min-height:50px}
       if (q.fai === 'togli-turni') { o.togli = true; o.aMano = false; return ridisegna(); }
       if (q.fai === 'chiudi-togli') { o.togli = false; return ridisegna(); }
       if (q.via) { ricordo(chiaveMiei(), JSON.stringify(mieiTurni().filter(function (x) { return x !== q.via; }))); if (o.pennello === q.via) o.pennello = null; return ridisegna(); }
+      if (q.fai === 'svuota-persona') { var via = o.persona || o.foglio; tieni(); o.turni[via] = ['', '', '', '', '', '', '']; o.persona = null; o.foglio = null; o.aMano = false; o.tutta = false; salvaBozza(); return ridisegna(); }
       if (q.fai === 'nuovo-turno') { o.foglio = null; o.aMano = { ore: [], mezza: false }; return ridisegna(); }
       if (q.chi) { if (scambia()) return scegliPerScambio(Number(q.chi)); if (attivo()) return pennella(Number(q.chi), o.giorno); o.foglio = Number(q.chi); o.aMano = false; o.tutta = false; return ridisegna(); }
       if (q.tc) { var dove = q.tc.split(':'); if (scambia()) return scegliPerScambio(Number(dove[0])); if (attivo()) return pennella(Number(dove[0]), Number(dove[1])); o.giorno = Number(dove[1]); o.foglio = Number(dove[0]); o.aMano = false; o.tutta = false; return ridisegna(); }

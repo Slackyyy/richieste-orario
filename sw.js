@@ -1,5 +1,5 @@
 // L'app delle richieste si apre anche senza rete (per mandare una richiesta la rete serve).
-const NOME = 'richieste-orario-16';
+const NOME = 'richieste-orario-17';
 const GUSCIO = ['./', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-180.png', 'barlow-600.ttf'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(NOME).then(c => c.addAll(GUSCIO)).then(() => self.skipWaiting())); });
