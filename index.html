@@ -540,6 +540,8 @@ body.orario .barra .bt{min-height:50px}
     if (!attivo()) return 'Scegli un turno qui sotto, poi tocca le caselle. Oppure tocca una casella.';
     return '«' + esc(casellaDetta(o.pennello) || 'vuoto') + '»: tocca le caselle.' + (o.tabella ? ' Un nome = tutta la sua settimana, un giorno = tutti.' : '');
   }
+  // La malattia non la segna il caporeparto: la mette la direzione in InGrid.
+  function assenzeDaScegliere() { return o.rep.assenze.filter(function (x) { return !/malatt/i.test(x[1]); }); }
   // Il colore di un turno: mattina, pomeriggio o spezzato. Le assenze restano senza fondo.
   function tinta(c) {
     if (!c || c.indexOf('s:') === 0) return '';
@@ -549,7 +551,7 @@ body.orario .barra .bt{min-height:50px}
   function pennelli() {
     return '<div class="pennelli"><button type="button" class="pennello piano" data-fai="nuovo-turno">+ Nuovo</button>' +
       tuttiTurni().map(function (c) { return '<button type="button" class="pennello ' + tinta(c) + '" data-pn="' + c + '" aria-pressed="' + (o.pennello === c) + '">' + esc(casellaDetta(c)) + '</button>'; }).join('') +
-      o.rep.assenze.map(function (x) { return '<button type="button" class="pennello assenza" data-pn="s:' + esc(x[0]) + '" aria-pressed="' + (o.pennello === 's:' + x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') +
+      assenzeDaScegliere().map(function (x) { return '<button type="button" class="pennello assenza" data-pn="s:' + esc(x[0]) + '" aria-pressed="' + (o.pennello === 's:' + x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') +
       '<button type="button" class="pennello piano" data-pn="" aria-pressed="' + (o.pennello === '') + '">Vuoto</button></div>';
   }
   // Una casella della tabella: stretta, quindi i turni lunghi vanno a capo.
@@ -619,7 +621,7 @@ body.orario .barra .bt{min-height:50px}
       html += '<div class="velo" data-chiudi="1"><div class="foglio" role="dialog" aria-label="Scegli il turno"><h3>' + esc(chi[1]) + '</h3><p class="tenue">' + GIORNI[o.giorno] + (adesso ? ', adesso ' + esc(casellaDetta(adesso)) : '') + '</p>' +
         '<button type="button" class="interruttore" data-fai="tutta" aria-pressed="' + !!o.tutta + '">Stesso turno per tutta la settimana</button>' +
         '<div class="griglia">' + turni.map(function (c) { return '<button type="button" class="ora ' + tinta(c) + '" data-cella="' + c + '" aria-pressed="' + (c === adesso) + '">' + esc(casellaDetta(c)).replace(' · ', '<small>') + (c.indexOf('+') > 0 ? '</small>' : '') + '</button>'; }).join('') +
-        o.rep.assenze.map(function (x) { return '<button type="button" class="ora assenza" data-cella="s:' + esc(x[0]) + '" aria-pressed="' + (adesso === 's:' + x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') +
+        assenzeDaScegliere().map(function (x) { return '<button type="button" class="ora assenza" data-cella="s:' + esc(x[0]) + '" aria-pressed="' + (adesso === 's:' + x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') +
         '<button type="button" class="ora piano" data-cella="">Lascia vuoto</button><button type="button" class="ora piano" data-fai="a-mano">Orario nuovo</button></div></div></div>';
     }
     pagina.innerHTML = html;
