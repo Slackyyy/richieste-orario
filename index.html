@@ -180,6 +180,10 @@ body.orario h1{font-size:24px;margin:2px 0 8px}
 .tabella-turni .chi{position:sticky;left:-16px;z-index:1;background:var(--carta);min-width:82px;max-width:82px;box-shadow:1px 0 0 var(--riga)}
 .tabella-turni tbody tr:first-child .chi,.tabella-turni thead .chi{border-top-left-radius:14px}
 .tabella-turni .chi button{display:block;width:100%;min-height:50px;background:none;border:0;padding:4px 4px 4px 10px;font-size:13px;line-height:1.15;text-align:left;color:inherit;overflow:hidden;text-overflow:ellipsis}
+.conto{display:block;font:500 11px/1.2 system-ui,sans-serif;color:var(--tenue);font-variant-numeric:tabular-nums;white-space:nowrap}
+.conto.pari{color:var(--timbro)}.conto.sopra{color:var(--rosso);font-weight:700}
+.tabella-turni tr.primo .conto{color:#fff}
+.riga-turno .conto{font-size:12px;margin-top:1px}
 .tabella-turni.pronta th b,.tabella-turni.pronta .chi button{text-decoration:underline dotted;text-underline-offset:3px}
 .tabella-turni tr.primo .chi button{background:var(--rosso);color:#fff;font-weight:600}
 .tabella-turni tfoot td{font:600 14px/1 Barlow,system-ui,sans-serif;color:var(--tenue);text-align:center;height:30px}
@@ -496,6 +500,19 @@ body.orario .barra .bt{min-height:50px}
     if (c.indexOf('s:') === 0) { var a = o.rep.assenze.filter(function (x) { return x[0] === c.slice(2); })[0]; return a ? a[1] : c.slice(2); }
     return c.split('+').map(function (p) { var q = p.split('-'); return oraCorta(q[0]) + '–' + oraCorta(q[1]); }).join(' · ');
   }
+  // Le ore della settimana di una persona, accanto a quelle del suo contratto.
+  function minutiCasella(c) {
+    if (!c || c.indexOf('s:') === 0) return 0;
+    return c.split('+').reduce(function (somma, p) {
+      var q = p.split('-'), a = q[0].split(':'), b = q[1].split(':'), d = b[0] * 60 + Number(b[1]) - a[0] * 60 - Number(a[1]);
+      return somma + (d < 0 ? d + 1440 : d);
+    }, 0);
+  }
+  function oreDette(m) { return Math.floor(m / 60) + (m % 60 ? ':' + ('0' + m % 60).slice(-2) : ''); }
+  function conto(p) {
+    var fatte = o.turni[p[0]].reduce(function (s, c) { return s + minutiCasella(c); }, 0), contratto = Number(p[2]) || 0;
+    return '<small class="conto' + (contratto && fatte > contratto ? ' sopra' : contratto && fatte === contratto ? ' pari' : '') + '">' + oreDette(fatte) + (contratto ? ' / ' + oreDette(contratto) : '') + ' ore</small>';
+  }
   function chiaveBozza() { return 'ingrid-bozza-' + o.rep.id + '-' + o.settimana; }
   // La settimana si apre piena: quello che avevi lasciato; altrimenti l'ultima settimana fatta,
   // con sopra quello che in InGrid c'è già per quella settimana (per esempio le ferie).
@@ -586,7 +603,7 @@ body.orario .barra .bt{min-height:50px}
         return '<th' + (k === 6 ? ' class="festa"' : '') + '><button type="button" data-colonna="' + k + '" aria-label="' + g + ' ' + data(k) + '"><span>' + g.slice(0, 3) + '</span><b>' + data(k) + '</b></button></th>';
       }).join('') + '</tr></thead><tbody>' +
         o.rep.persone.map(function (p) {
-          return '<tr' + (o.primo === p[0] ? ' class="primo"' : '') + '><td class="chi"><button type="button" data-riga="' + p[0] + '">' + esc(p[1]) + '</button></td>' + o.turni[p[0]].map(function (c, k) {
+          return '<tr' + (o.primo === p[0] ? ' class="primo"' : '') + '><td class="chi"><button type="button" data-riga="' + p[0] + '">' + esc(p[1]) + conto(p) + '</button></td>' + o.turni[p[0]].map(function (c, k) {
             var detta = casellaDetta(c), classe = !c ? 'niente' : c.indexOf('s:') === 0 ? 'assenza' : tinta(c) + (c.indexOf('+') > 0 && detta.length > 13 ? ' fitta' : '');
             return '<td><button type="button" class="tc ' + classe + '" data-tc="' + p[0] + ':' + k + '" aria-label="' + esc(p[1] + ', ' + GIORNI[k] + ': ' + (detta || 'da mettere')) + '">' + nellaCasella(c) + '</button></td>';
           }).join('') + '</tr>';
@@ -599,7 +616,7 @@ body.orario .barra .bt{min-height:50px}
       }).join('') + '</div><div class="due"><button type="button" data-fai="come-ieri"' + (o.giorno ? '' : ' disabled') + '>Come ' + (o.giorno ? GIORNI[o.giorno - 1] : 'ieri') + '</button></div>' +
         '<div class="turni">' + o.rep.persone.map(function (p) {
           var c = o.turni[p[0]][o.giorno], detta = casellaDetta(c);
-          return '<button type="button" class="riga-turno' + (o.primo === p[0] ? ' primo' : '') + '" data-chi="' + p[0] + '"><span>' + esc(p[1]) + '</span><b class="' + (!c ? 'niente' : c.indexOf('s:') === 0 ? 'assenza' : 'pillola ' + tinta(c)) + '">' + (detta ? esc(detta) : 'da mettere') + '</b></button>';
+          return '<button type="button" class="riga-turno' + (o.primo === p[0] ? ' primo' : '') + '" data-chi="' + p[0] + '"><span>' + esc(p[1]) + conto(p) + '</span><b class="' + (!c ? 'niente' : c.indexOf('s:') === 0 ? 'assenza' : 'pillola ' + tinta(c)) + '">' + (detta ? esc(detta) : 'da mettere') + '</b></button>';
         }).join('') + '</div>';
     }
     if (o.riparti) {
