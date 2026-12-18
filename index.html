@@ -15,8 +15,8 @@
 <style>
 @font-face{font-family:Barlow;font-weight:600;src:url(barlow-600.ttf) format("truetype");font-display:swap}
 /* Inchiostro, banco, carta, rosso cassa, timbro, segnale. */
-:root{--mat:#ffedc2;--mat-t:#5a4200;--pom:#d9e8ff;--pom-t:#0f3a75;--spz:#e9e0ff;--spz-t:#43267f;--inchiostro:#14213a;--banco:#e9eef4;--carta:#fff;--riga:#d3dbe5;--testo:#17202e;--tenue:#5d6b7c;--rosso:#d63939;--rosso-scuro:#b42c2c;--rosso-tenue:#fdecec;--timbro:#1f8a4c;--segnale:#fff1c9;--segnale-testo:#5c4600;--ombra:0 1px 0 rgba(20,33,58,.06),0 10px 24px -14px rgba(20,33,58,.35)}
-@media (prefers-color-scheme:dark){:root{--mat:#4a3a10;--mat-t:#ffe2a0;--pom:#173660;--pom-t:#cfe2ff;--spz:#36295f;--spz-t:#e2d6ff;--banco:#0e1623;--carta:#18233a;--riga:#2b3a52;--testo:#eaf0f7;--tenue:#9cabbd;--rosso-tenue:#3b1d22;--timbro:#49c07c;--segnale:#3a3012;--segnale-testo:#f3dc96;--ombra:0 10px 24px -14px rgba(0,0,0,.8)}}
+:root{--ambra:#b97a00;--mat:#ffedc2;--mat-t:#5a4200;--pom:#d9e8ff;--pom-t:#0f3a75;--spz:#e9e0ff;--spz-t:#43267f;--inchiostro:#14213a;--banco:#e9eef4;--carta:#fff;--riga:#d3dbe5;--testo:#17202e;--tenue:#5d6b7c;--rosso:#d63939;--rosso-scuro:#b42c2c;--rosso-tenue:#fdecec;--timbro:#1f8a4c;--segnale:#fff1c9;--segnale-testo:#5c4600;--ombra:0 1px 0 rgba(20,33,58,.06),0 10px 24px -14px rgba(20,33,58,.35)}
+@media (prefers-color-scheme:dark){:root{--ambra:#f0b429;--mat:#4a3a10;--mat-t:#ffe2a0;--pom:#173660;--pom-t:#cfe2ff;--spz:#36295f;--spz-t:#e2d6ff;--banco:#0e1623;--carta:#18233a;--riga:#2b3a52;--testo:#eaf0f7;--tenue:#9cabbd;--rosso-tenue:#3b1d22;--timbro:#49c07c;--segnale:#3a3012;--segnale-testo:#f3dc96;--ombra:0 10px 24px -14px rgba(0,0,0,.8)}}
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--banco);color:var(--testo);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
@@ -66,6 +66,21 @@ p{margin:0 0 12px}
 @media (prefers-reduced-motion:no-preference){.timbro.nuovo{animation:timbra .45s cubic-bezier(.2,1.6,.4,1) both}}
 @keyframes timbra{from{transform:rotate(-8deg) scale(2.2);opacity:0}to{transform:rotate(-8deg) scale(1);opacity:1}}
 .pila{display:grid;gap:10px}
+.persona-ferie{background:var(--carta);border-radius:12px;box-shadow:var(--ombra);padding:11px 14px;margin-bottom:8px}
+.persona-ferie b{display:block;font:600 19px/1.15 Barlow,system-ui,sans-serif}
+.persona-ferie small{display:block;color:var(--tenue);font-size:13px;margin-top:1px}
+.persona-ferie small.oltre{color:var(--rosso);font-weight:700}
+.periodi{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.periodo{border:0;border-radius:8px;padding:8px 10px;min-height:40px;background:var(--rosso-tenue);color:var(--rosso);font:600 15px/1.15 Barlow,system-ui,sans-serif;text-align:left}
+.periodo.recupero{background:color-mix(in srgb,var(--timbro) 16%,var(--carta));color:var(--timbro)}
+.periodo small{display:inline;font:400 12px/1 system-ui,sans-serif;color:inherit;opacity:.8;margin-left:6px}
+.periodo.nuovo{outline:2px dashed currentColor;outline-offset:-2px}
+.periodo.via{text-decoration:line-through;opacity:.5}
+.etichetta-campo{display:block;font-size:14px;color:var(--tenue);margin:12px 0 4px}
+.due-campi{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.due-campi .ora{width:100%}
+.due-campi>div{min-width:0}
+.due-campi .campo{min-width:0;padding-left:8px;padding-right:6px;font-size:16px}
 .timbro.no{border-color:var(--rosso);color:var(--rosso)}
 .timbro.attesa{border-color:var(--tenue);color:var(--tenue)}
 .quante{display:inline-block;min-width:24px;margin-left:10px;padding:2px 7px;border-radius:12px;background:var(--rosso);color:#fff;font-size:15px;vertical-align:1px}
@@ -197,6 +212,23 @@ body.orario h1{font-size:24px;margin:2px 0 8px}
 .tc{display:block;width:100%;min-width:50px;min-height:50px;padding:2px 1px;border:0;border-radius:0;background:transparent;color:inherit;font:600 15px/1.12 Barlow,system-ui,sans-serif}
 .tc.mat{background:var(--mat);color:var(--mat-t)}.tc.pom{background:var(--pom);color:var(--pom-t)}.tc.spz{background:var(--spz);color:var(--spz-t)}
 .tc.fitta{font-size:12.5px}
+.tc{position:relative}
+.tc.contro{box-shadow:inset 0 0 0 3px var(--rosso)}
+.tc.lieve{box-shadow:inset 0 0 0 3px var(--ambra)}
+.tc.chiesta::before,.tc.sospesa::before{content:"";position:absolute;top:0;right:0;border:7px solid transparent;border-top-color:var(--ambra);border-right-color:var(--ambra)}
+.tc.sospesa::before{border-top-color:var(--tenue);border-right-color:var(--tenue)}
+.tabella-turni tfoot .cop td{height:34px}
+.tabella-turni tfoot .cop button{display:block;width:100%;height:34px;border:0;background:none;padding:0;font:600 13px/1 Barlow,system-ui,sans-serif;color:var(--tenue)}
+.tabella-turni tfoot .cop .bene{color:var(--timbro)}.tabella-turni tfoot .cop .male{color:var(--rosso)}
+.nota-riga{display:block;font:500 12px/1.25 system-ui,sans-serif;color:var(--tenue);white-space:normal;margin-top:2px}
+.nota-riga.no{color:var(--rosso);font-weight:700}.nota-riga.lieve{color:var(--ambra);font-weight:700}
+.copertura-giorno{margin:0 0 12px;padding:9px 12px;border-radius:10px;font-size:14px;background:var(--carta);box-shadow:var(--ombra)}
+.copertura-giorno.male{color:var(--rosso);font-weight:600}.copertura-giorno.bene{color:var(--timbro)}
+.avvisi-foglio{margin:10px 0 4px;padding:0;list-style:none;display:grid;gap:6px}
+.avvisi-foglio li{padding:8px 11px;border-radius:9px;background:var(--segnale);color:var(--segnale-testo);font-size:14px;line-height:1.3}
+.avvisi-foglio li.no{background:var(--rosso-tenue);color:var(--rosso);font-weight:600}
+.avvisi-foglio li.sospesa{background:transparent;border:1px dashed var(--riga);color:var(--tenue)}
+.barra p.contano{color:var(--rosso);font-size:14px;font-weight:700;margin-bottom:6px}
 .tc{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .tc.scelta,.tc.sopra{outline:3px solid var(--rosso);outline-offset:-3px}
 .tc.presa{opacity:.45}
@@ -292,6 +324,7 @@ body.orario .barra .bt{min-height:50px}
   var r = null;       // la richiesta che stai compilando
   var passo = 0;      // 0 casa, 1 cosa, 2 quando, 3 perché, 4 inviata, 5 foto dell'orario, 6 foto inviata
   var f = null;       // la foto che un caporeparto sta mandando
+  var fe = null;      // il Piano ferie che chi dirige sta guardando (passo 10)
   var rc = null;      // le richieste del reparto che un caporeparto sta decidendo (passo 9)
   var o = null;       // l'orario del reparto che un caporeparto sta compilando (passo 7; 8 = inviato)
   var scelte = [];
@@ -383,6 +416,7 @@ body.orario .barra .bt{min-height:50px}
     html += d.reparti.length ? '<div class="turni" style="margin-top:14px">' + d.reparti.map(function (x) {
       return '<button type="button" class="riga-turno" data-rep="' + x.id + '"><span>' + esc(x.nome) + '</span><b class="niente">' + x.persone + (x.persone === 1 ? ' persona' : ' persone') + '</b></button>';
     }).join('') + '</div>' : '<p class="vuoto tenue">In InGrid non ci sono ancora reparti con dei dipendenti.</p>';
+    if (d.ferie) html += '<button type="button" class="bt piano intero" data-fai="ferie" style="margin-top:16px">Piano ferie</button>';
     html += '<button type="button" class="collegamento-info" data-info="1">Informazioni sull’app</button>';
     pagina.innerHTML = html;
     barra.hidden = true;
@@ -551,6 +585,93 @@ body.orario .barra .bt{min-height:50px}
     var fatte = o.turni[p[0]].reduce(function (s, c) { return s + minutiCasella(c); }, 0), contratto = Number(p[2]) || 0;
     return '<small class="conto' + (contratto && fatte > contratto ? ' sopra' : contratto && fatte === contratto ? ' pari' : '') + '">' + oreDette(fatte) + (contratto ? ' / ' + oreDette(contratto) : '') + ' ore</small>';
   }
+  // ---------- gli avvisi, gli stessi della griglia del PC ----------
+  function minuti(t) { var p = String(t).split(':'); return p[0] * 60 + Number(p[1]); }
+  function oraDi(m) { m = m % 1440; return Math.floor(m / 60) + ':' + ('0' + m % 60).slice(-2); }
+  function pezziDi(c) {
+    if (!c || c.indexOf('s:') === 0) return [];
+    return c.split('+').map(function (p) { var q = p.split('-'), da = minuti(q[0]), a = minuti(q[1]); return { da: da, a: a < da ? a + 1440 : a }; });
+  }
+  function dataDi(g) { var l = giorno(o.settimana); return iso(new Date(l.getFullYear(), l.getMonth(), l.getDate() + g)); }
+  // Le richieste di una persona in un giorno: quelle che valgono e quelle ancora da decidere (e: 1).
+  function richiesteDi(chi, g) {
+    var imp = (o.rep.avvisi && o.rep.avvisi.imp) || [], data = dataDi(g);
+    return imp.filter(function (i) {
+      return (i.c === chi || (i.p === 'cambio' && i.k === chi)) && (i.w >= 0 ? i.w === g && (!i.d || i.d <= data) && (!i.a || i.a >= data) : i.d <= data && i.a >= data);
+    });
+  }
+  function rispettato(i, pz) {
+    var h = i.o;
+    return h[2] ? pz.length === 2 && pz[0].da === minuti(h[0]) && pz[0].a === minuti(h[1]) && pz[1].da === minuti(h[2]) && pz[1].a === minuti(h[3])
+      : pz.length > 0 && pz[0].da === minuti(h[0]) && pz[pz.length - 1].a === minuti(h[1]);
+  }
+  // Il turno va contro una richiesta? 'no' se non può, 'lieve' se è una preferenza o un turno chiesto e non dato.
+  function controUna(c, i) {
+    var pz = pezziDi(c), h = i.o;
+    if (i.e || i.p === 'altro' || i.p === 'cambio') return '';
+    if (i.p === 'spezzato') return pz.length === 1 ? 'lieve' : '';
+    if (i.p === 'continuo') return pz.length > 1 ? 'lieve' : '';
+    if (i.p === 'turno') return c && !rispettato(i, pz) ? 'lieve' : '';
+    var vietati = i.p === 'solo' ? [[0, minuti(h[0])], [minuti(h[1]), 2880]] : [h[0] ? [minuti(h[0]), minuti(h[1])] : [0, 2880]];
+    if (!vietati.some(function (v) { return pz.some(function (p) { return p.da < v[1] && p.a > v[0]; }); })) return '';
+    return i.p === 'meglio' ? 'lieve' : 'no';
+  }
+  function contro(c, suoi) {
+    var esito = '';
+    for (var n = 0; n < suoi.length; n++) { var e = controUna(c, suoi[n]); if (e === 'no') return 'no'; if (e) esito = e; }
+    return esito;
+  }
+  function quantiContro() {
+    var n = 0;
+    o.rep.persone.forEach(function (p) { o.turni[p[0]].forEach(function (c, g) { if (contro(c, richiesteDi(p[0], g)) === 'no') n++; }); });
+    return n;
+  }
+  // L'orario del negozio in un giorno, in minuti; null se è chiuso o non si sa.
+  function negozio(g) {
+    var a = o.rep.avvisi;
+    if (!a || !a.apre || !a.chiude || !a.apre[g] || !a.chiude[g]) return null;
+    var da = minuti(a.apre[g]), fino = minuti(a.chiude[g]);
+    return [da, fino <= da ? fino + 1440 : fino];
+  }
+  // I tratti dell'apertura senza nessuno del reparto. null: quel giorno non conta
+  // (reparto che non segue l'apertura, negozio chiuso, settimana ancora tutta vuota).
+  function buchi(g) {
+    var a = o.rep.avvisi, n = negozio(g);
+    if (!a || !a.cop || !n) return null;
+    var tutti = [], inSettimana = false;
+    o.rep.persone.forEach(function (p) { o.turni[p[0]].forEach(function (c, k) { var pz = pezziDi(c); if (pz.length) inSettimana = true; if (k === g) tutti = tutti.concat(pz); }); });
+    if (!inSettimana) return null;
+    var punti = [n[0], n[1]];
+    tutti.forEach(function (p) { [p.da, p.a].forEach(function (x) { if (x > n[0] && x < n[1] && punti.indexOf(x) < 0) punti.push(x); }); });
+    punti.sort(function (x, y) { return x - y; });
+    var vuoti = [];
+    for (var k = 0; k < punti.length - 1; k++) {
+      var da = punti[k], fino = punti[k + 1], ultimo = vuoti[vuoti.length - 1];
+      if (tutti.some(function (p) { return p.da <= da && p.a >= fino; })) continue;
+      if (ultimo && ultimo.a === da) ultimo.a = fino; else vuoti.push({ da: da, a: fino });
+    }
+    return vuoti;
+  }
+  function buchiDetti(b) { return b.map(function (x) { return oraDi(x.da) + '–' + oraDi(x.a); }).join(', '); }
+  // Un turno che comincia o finisce molto fuori dall'apertura: spesso è giusto, a volte è una svista.
+  function fuoriOrario(c, g) {
+    var a = o.rep.avvisi, pz = pezziDi(c);
+    if (!a || !a.cop || !pz.length) return '';
+    var n = negozio(g);
+    if (!n) return [0, 1, 2, 3, 4, 5, 6].some(negozio) ? 'In questo giorno il negozio risulta chiuso' : '';
+    if (pz[0].da < n[0] - 120) return 'Entra alle ' + oraDi(pz[0].da) + ', il negozio apre alle ' + oraDi(n[0]);
+    if (pz[pz.length - 1].a > n[1] + 120) return 'Esce alle ' + oraDi(pz[pz.length - 1].a) + ', il negozio chiude alle ' + oraDi(n[1]);
+    return '';
+  }
+  // Quello che c'è da sapere su una casella, in righe: [classe, testo].
+  function avvisiCasella(chi, g) {
+    var c = o.turni[chi][g], righe = richiesteDi(chi, g).map(function (i) {
+      var e = controUna(c, i);
+      return i.e ? ['sospesa', 'Da decidere: ' + i.t] : [e, 'Richiesta: ' + i.t + (e === 'no' ? ' — questo turno non la rispetta' : e ? ' — questo turno è diverso' : '')];
+    }), strano = fuoriOrario(c, g);
+    if (strano) righe.push(['', strano]);
+    return righe;
+  }
   function chiaveBozza() { return 'ingrid-bozza-' + o.rep.id + '-' + o.settimana; }
   // La settimana si apre piena: quello che avevi lasciato; altrimenti l'ultima settimana fatta,
   // con sopra quello che in InGrid c'è già per quella settimana (per esempio le ferie).
@@ -649,18 +770,26 @@ body.orario .barra .bt{min-height:50px}
           return '<tr' + (o.primo === p[0] ? ' class="primo"' : '') + '><td class="chi"><button type="button" data-riga="' + p[0] + '">' + esc(p[1]) + conto(p) + '</button></td>' + o.turni[p[0]].map(function (c, k) {
             var detta = casellaDetta(c), classe = !c ? 'niente' : c.indexOf('s:') === 0 ? 'assenza' : tinta(c) + (c.indexOf('+') > 0 && detta.length > 13 ? ' fitta' : '');
             if (o.primaCasella === p[0] + ':' + k) classe += ' scelta';
+            var sue = richiesteDi(p[0], k), peggio = contro(c, sue);
+            classe += peggio === 'no' ? ' contro' : peggio ? ' lieve' : sue.some(function (i) { return !i.e; }) ? ' chiesta' : sue.length ? ' sospesa' : '';
             return '<td><button type="button" class="tc ' + classe + '" data-tc="' + p[0] + ':' + k + '" aria-label="' + esc(p[1] + ', ' + GIORNI[k] + ': ' + (detta || 'da mettere')) + '">' + nellaCasella(c) + '</button></td>';
           }).join('') + '</tr>';
         }).join('') + '</tbody><tfoot><tr><td class="chi">Al lavoro</td>' + GIORNI.map(function (g, k) {
           return '<td>' + o.rep.persone.filter(function (p) { var c = o.turni[p[0]][k]; return c && c.indexOf('s:') !== 0; }).length + '</td>';
-        }).join('') + '</tr></tfoot></table></div><p class="legenda"><span><i class="mat"></i>mattina</span><span><i class="pom"></i>pomeriggio</span><span><i class="spz"></i>spezzato</span></p>';
+        }).join('') + '</tr>' + (o.rep.avvisi && o.rep.avvisi.cop ? '<tr class="cop"><td class="chi">Coperture</td>' + GIORNI.map(function (g, k) {
+          var b = buchi(k);
+          return '<td><button type="button" data-vedi-giorno="' + k + '" aria-label="Coperture di ' + g + '"' + (b ? ' class="' + (b.length ? 'male' : 'bene') + '"' : '') + '>' + (!b ? '–' : b.length ? 'buco' : 'ok') + '</button></td>';
+        }).join('') + '</tr>' : '') + '</tfoot></table></div><p class="legenda"><span><i class="mat"></i>mattina</span><span><i class="pom"></i>pomeriggio</span><span><i class="spz"></i>spezzato</span>' +
+        (o.rep.avvisi ? '<span><i style="background:var(--rosso)"></i>contro una richiesta</span><span><i style="background:var(--ambra)"></i>c’è una richiesta</span>' : '') + '</p>';
     } else {
       html += '<div class="giorni">' + GIORNI.map(function (g, k) {
         return '<button type="button" class="giorno' + (k === 6 ? ' festa' : '') + '" data-og="' + k + '" aria-pressed="' + (o.giorno === k) + '"><span>' + g.slice(0, 3) + '</span><b>' + data(k) + '</b></button>';
       }).join('') + '</div><div class="due"><button type="button" data-fai="come-ieri"' + (o.giorno ? '' : ' disabled') + '>Come ' + (o.giorno ? GIORNI[o.giorno - 1] : 'ieri') + '</button></div>' +
+        (function () { var b = buchi(o.giorno); return !b ? '' : b.length ? '<p class="copertura-giorno male">Reparto scoperto: ' + buchiDetti(b) + '</p>' : '<p class="copertura-giorno bene">Reparto coperto per tutta l’apertura</p>'; })() +
         '<div class="turni">' + o.rep.persone.map(function (p) {
           var c = o.turni[p[0]][o.giorno], detta = casellaDetta(c);
-          return '<button type="button" class="riga-turno' + (o.primo === p[0] ? ' primo' : '') + '" data-chi="' + p[0] + '"><span>' + esc(p[1]) + conto(p) + '</span><b class="' + (!c ? 'niente' : c.indexOf('s:') === 0 ? 'assenza' : 'pillola ' + tinta(c)) + '">' + (detta ? esc(detta) : 'da mettere') + '</b></button>';
+          var note = avvisiCasella(p[0], o.giorno).map(function (x) { return '<small class="nota-riga ' + x[0] + '">' + esc(x[1]) + '</small>'; }).join('');
+          return '<button type="button" class="riga-turno' + (o.primo === p[0] ? ' primo' : '') + '" data-chi="' + p[0] + '"><span>' + esc(p[1]) + conto(p) + note + '</span><b class="' + (!c ? 'niente' : c.indexOf('s:') === 0 ? 'assenza' : 'pillola ' + tinta(c)) + '">' + (detta ? esc(detta) : 'da mettere') + '</b></button>';
         }).join('') + '</div>';
     }
     if (o.riparti) {
@@ -695,6 +824,7 @@ body.orario .barra .bt{min-height:50px}
     } else if (o.foglio) {
       var chi = o.rep.persone.filter(function (p) { return p[0] === o.foglio; })[0], adesso = o.turni[o.foglio][o.giorno];
       html += '<div class="velo" data-chiudi="1"><div class="foglio" role="dialog" aria-label="Scegli il turno"><h3>' + esc(chi[1]) + '</h3><p class="tenue">' + GIORNI[o.giorno] + (adesso ? ', adesso ' + esc(casellaDetta(adesso)) : '') + '</p>' +
+        (function () { var a = avvisiCasella(o.foglio, o.giorno); return a.length ? '<ul class="avvisi-foglio">' + a.map(function (x) { return '<li class="' + x[0] + '">' + esc(x[1]) + '</li>'; }).join('') + '</ul>' : ''; })() +
         '<button type="button" class="interruttore" data-fai="tutta" aria-pressed="' + !!o.tutta + '">Stesso turno per tutta la settimana</button>' +
         '<div class="griglia">' + turni.map(function (c) { return '<button type="button" class="ora ' + tinta(c) + '" data-cella="' + c + '" aria-pressed="' + (c === adesso) + '">' + esc(casellaDetta(c)).replace(' · ', '<small>') + (c.indexOf('+') > 0 ? '</small>' : '') + '</button>'; }).join('') +
         assenzeDaScegliere().map(function (x) { return '<button type="button" class="ora assenza" data-cella="s:' + esc(x[0]) + '" aria-pressed="' + (adesso === 's:' + x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') +
@@ -748,6 +878,127 @@ body.orario .barra .bt{min-height:50px}
       pulsanti(); window.scrollTo(0, 0);
     }).catch(function (x) { pulsanti(x.message); });
   }
+  // ---------- il Piano ferie, per chi dirige ----------
+  function giorniFra(dal, al) { return Math.round((giorno(al) - giorno(dal)) / 86400000) + 1; }
+  function trattoDetto(dal, al) {
+    var a = giorno(dal), b = giorno(al), anno = a.getFullYear() !== new Date().getFullYear() || b.getFullYear() !== a.getFullYear();
+    var detto = function (x, mese) { return x.toLocaleDateString('it-IT', mese ? { day: 'numeric', month: 'short' } : { day: 'numeric' }).replace('.', ''); };
+    if (dal === al) return detto(a, true) + (anno ? ' ' + a.getFullYear() : '');
+    return (a.getMonth() === b.getMonth() && a.getFullYear() === b.getFullYear() ? detto(a, false) : detto(a, true)) + '–' + detto(b, true) + (anno ? ' ' + b.getFullYear() : '');
+  }
+  // I periodi come saranno: quelli di InGrid, meno quelli tolti dal telefono, più quelli messi (che aspettano InGrid).
+  function periodiFerie() {
+    var p = fe.piano, tolti = {};
+    p.attesa.forEach(function (a) { if (a.op === 'togli') tolti[a.id] = true; });
+    var lista = p.per.map(function (x) { return { id: x[0], chi: x[1], dal: x[2], al: x[3], tipo: x[4] === 'r' ? 'recupero' : 'ferie', stato: tolti[x[0]] ? 'via' : '' }; });
+    p.attesa.forEach(function (a) { if (a.op === 'metti') lista.push({ id: 0, chi: a.chi, dal: a.dal, al: a.al, tipo: a.tipo, stato: 'nuovo' }); });
+    return lista.sort(function (x, y) { return x.dal < y.dal ? -1 : x.dal > y.dal ? 1 : 0; });
+  }
+  function personaFerie(id) { return fe.piano.gente.filter(function (p) { return p[0] === id; })[0]; }
+  function nomeReparto(id) { var r = (d.reparti || []).filter(function (x) { return x.id === id; })[0]; return r ? r.nome : 'Senza reparto'; }
+  // Cosa non torna in un periodo nuovo: troppi assenti insieme nel reparto, o più giorni di quelli dell'anno.
+  function dubbiFerie(f) {
+    var lei = personaFerie(f.chi), lista = periodiFerie().filter(function (x) { return x.stato !== 'via'; }), dubbi = [];
+    var limite = fe.piano.lim[lei[2]], colleghi = {};
+    fe.piano.gente.forEach(function (p) { if (p[2] === lei[2] && p[0] !== f.chi) colleghi[p[0]] = true; });
+    if (limite > 0) {
+      var peggio = 0, quando = '', t = giorno(f.dal);
+      for (var n = 0; n < 370 && iso(t) <= f.al; n++, t.setDate(t.getDate() + 1)) {
+        var oggi = iso(t), chi = {};
+        lista.forEach(function (x) { if (colleghi[x.chi] && x.dal <= oggi && x.al >= oggi) chi[x.chi] = true; });
+        if (Object.keys(chi).length > peggio) { peggio = Object.keys(chi).length; quando = oggi; }
+      }
+      if (peggio + 1 > limite) dubbi.push(giornoBello(quando).replace(/^./, function (c) { return c.toUpperCase(); }) + ' nel reparto mancherebbero in ' + (peggio + 1) + ': il limite è ' + limite + '.');
+    }
+    if (f.tipo === 'ferie' && f.dal.slice(0, 4) === String(fe.piano.anno) && f.al.slice(0, 4) === String(fe.piano.anno)) {
+      var inAttesa = 0;
+      lista.forEach(function (x) { if (x.stato === 'nuovo' && x.chi === f.chi && x.tipo === 'ferie') inAttesa += giorniFra(x.dal, x.al); });
+      var dopo = lei[4] + inAttesa + giorniFra(f.dal, f.al);
+      if (dopo > lei[3]) dubbi.push('Con questo arriva a ' + dopo + ' giorni di ferie nel ' + fe.piano.anno + ': ne ha ' + lei[3] + '.');
+    }
+    return dubbi;
+  }
+  function passoFerie() {
+    var html = '<h1>Piano ferie</h1>' + (fe.errore && !fe.form ? '<p class="segnale" role="alert">' + esc(fe.errore) + '</p>' : '');
+    if (!fe.piano) { pagina.innerHTML = html + (fe.errore ? '' : '<p class="vuoto tenue">Carico il piano…</p>'); return; }
+    var lista = periodiFerie(), inAttesa = fe.piano.attesa.length;
+    html += '<button type="button" class="bt intero" data-fai="ferie-nuovo">Nuovo periodo</button>' +
+      (inAttesa ? '<p class="segnale" style="margin-top:12px">' + (inAttesa === 1 ? 'Una modifica aspetta' : inAttesa + ' modifiche aspettano') + ' InGrid: entra' + (inAttesa === 1 ? '' : 'no') + ' nel piano e nell’orario quando InGrid si apre sul PC.</p>' : '') +
+      (fe.piano.tagliato ? '<p class="tenue" style="margin-top:10px">I periodi sono tanti: qui vedi i più vicini. Gli altri sono in InGrid.</p>' : '');
+    var reparti = [];
+    fe.piano.gente.forEach(function (p) { if (reparti.indexOf(p[2]) < 0) reparti.push(p[2]); });
+    reparti.sort(function (a, b) { return nomeReparto(a) < nomeReparto(b) ? -1 : 1; });
+    var qualcuno = false;
+    reparti.forEach(function (rep) {
+      var gente = fe.piano.gente.filter(function (p) { return p[2] === rep && lista.some(function (x) { return x.chi === p[0]; }); });
+      if (!gente.length) return;
+      qualcuno = true;
+      html += '<h2>' + esc(nomeReparto(rep)) + (fe.piano.lim[rep] > 0 ? '<small>' + (fe.piano.lim[rep] === 1 ? 'Al massimo un assente alla volta' : 'Al massimo ' + fe.piano.lim[rep] + ' assenti insieme') + '</small>' : '') + '</h2>' + gente.map(function (p) {
+        return '<div class="persona-ferie"><b>' + esc(p[1]) + '</b><small' + (p[4] > p[3] ? ' class="oltre"' : '') + '>' + p[4] + ' giorni di ferie su ' + p[3] + ' nel ' + fe.piano.anno + '</small><div class="periodi">' +
+          lista.map(function (x, n) {
+            if (x.chi !== p[0]) return '';
+            return '<button type="button" class="periodo ' + x.tipo + (x.stato ? ' ' + x.stato : '') + '" data-fp="' + n + '"' + (x.stato ? ' disabled' : '') + '>' + trattoDetto(x.dal, x.al) +
+              '<small>' + (x.tipo === 'recupero' ? 'recupero · ' : '') + giorniFra(x.dal, x.al) + ' g' + (x.stato === 'nuovo' ? ' · in attesa' : x.stato === 'via' ? ' · tolto' : '') + '</small></button>';
+          }).join('') + '</div></div>';
+      }).join('');
+    });
+    if (!qualcuno) html += '<div class="vuoto"><b>Nessun periodo da oggi in poi</b><p class="tenue">Con «Nuovo periodo» ne metti uno: lo ritrovi nel Piano ferie di InGrid e nell’orario.</p></div>';
+    if (fe.form) {
+      var f = fe.form, gruppi = reparti.map(function (rep) {
+        return '<optgroup label="' + esc(nomeReparto(rep)) + '">' + fe.piano.gente.filter(function (p) { return p[2] === rep; }).map(function (p) { return '<option value="' + p[0] + '"' + (p[0] === f.chi ? ' selected' : '') + '>' + esc(p[1]) + '</option>'; }).join('') + '</optgroup>';
+      }).join('');
+      html += '<div class="velo" data-chiudi-fe="1"><div class="foglio" role="dialog" aria-label="Nuovo periodo"><h3>Nuovo periodo</h3>' +
+        '<label class="etichetta-campo" for="fe-chi">Chi</label><select class="campo" id="fe-chi"><option value="">Scegli la persona</option>' + gruppi + '</select>' +
+        '<span class="etichetta-campo">Cosa</span><div class="due-campi"><button type="button" class="ora" data-ft="ferie" aria-pressed="' + (f.tipo === 'ferie') + '">Ferie</button><button type="button" class="ora" data-ft="recupero" aria-pressed="' + (f.tipo === 'recupero') + '">Recupero</button></div>' +
+        '<div class="due-campi"><div><label class="etichetta-campo" for="fe-dal">Dal</label><input class="campo" type="date" id="fe-dal" min="' + iso(new Date()) + '" value="' + esc(f.dal) + '"></div>' +
+        '<div><label class="etichetta-campo" for="fe-al">Al</label><input class="campo" type="date" id="fe-al" min="' + iso(new Date()) + '" value="' + esc(f.al) + '"></div></div>' +
+        (f.errore ? '<p class="segnale" role="alert" style="margin:12px 0 0">' + esc(f.errore) + '</p>' : '') +
+        (f.dubbi ? '<ul class="avvisi-foglio">' + f.dubbi.map(function (x) { return '<li class="no">' + esc(x) + '</li>'; }).join('') + '</ul>' : '') +
+        '<div class="due-scelte" style="margin-top:14px"><button type="button" class="bt piano" data-fai="ferie-chiudi">Annulla</button><button type="button" class="bt" data-fai="ferie-salva">' + (f.dubbi ? 'Salva lo stesso' : 'Salva') + '</button></div></div></div>';
+    } else if (fe.scelto) {
+      var x = fe.scelto;
+      html += '<div class="velo" data-chiudi-fe="1"><div class="foglio" role="dialog" aria-label="Periodo"><h3>' + esc(personaFerie(x.chi)[1]) + '</h3><p class="tenue">' + (x.tipo === 'recupero' ? 'Recupero' : 'Ferie') + ', ' + trattoDetto(x.dal, x.al) + ' · ' + giorniFra(x.dal, x.al) + ' giorni</p>' +
+        (fe.errore ? '<p class="segnale" role="alert" style="margin-top:10px">' + esc(fe.errore) + '</p>' : '') +
+        '<div class="due-scelte" style="margin-top:14px"><button type="button" class="bt piano" data-fai="ferie-chiudi">Lascia</button><button type="button" class="bt" data-fai="ferie-togli">Togli il periodo</button></div>' +
+        '<p class="tenue">Si toglie anche dall’orario, quando InGrid si apre sul PC.</p></div></div>';
+    }
+    pagina.innerHTML = html;
+  }
+  function leggiFormFerie() {
+    var f = fe.form, chi = document.getElementById('fe-chi');
+    if (!f || !chi) return;
+    f.chi = Number(chi.value) || 0; f.dal = document.getElementById('fe-dal').value; f.al = document.getElementById('fe-al').value;
+  }
+  function pianoArrivato(x) {
+    if (x.fuori) return fuori(x.errore);
+    if (x.piano) fe.piano = x.piano;
+    var errore = x.ok ? '' : (x.errore || 'Non riuscito. Riprova.');
+    if (fe.form && errore) fe.form.errore = errore; else { fe.errore = errore; fe.form = null; fe.scelto = errore ? fe.scelto : null; }
+    if (passo === 10) ridisegna();
+  }
+  function fallitoFerie(x) { if (fe.form) fe.form.errore = x.message; else fe.errore = x.message; if (passo === 10) ridisegna(); }
+  function apriFerie() {
+    fe = { piano: null, form: null, scelto: null, errore: '' };
+    vai(10);
+    chiama('ferie-apri').then(pianoArrivato).catch(fallitoFerie);
+  }
+  function salvaFerie(bottone) {
+    leggiFormFerie();
+    var f = fe.form;
+    f.errore = !f.chi ? 'Scegli la persona.' : !f.dal || !f.al ? 'Scegli il giorno di inizio e quello di fine.' : f.al < f.dal ? 'La fine viene prima dell’inizio.' : giorniFra(f.dal, f.al) > 60 ? 'Un periodo così lungo si mette da InGrid.' : '';
+    if (!f.errore && periodiFerie().some(function (x) { return x.stato !== 'via' && x.chi === f.chi && x.dal <= f.al && x.al >= f.dal; })) f.errore = 'In quei giorni ha già un altro periodo.';
+    if (f.errore) { f.dubbi = null; return ridisegna(); }
+    var dubbi = dubbiFerie(f), visti = (f.dubbi || []).join('|');
+    if (dubbi.length && dubbi.join('|') !== visti) { f.dubbi = dubbi; return ridisegna(); }
+    bottone.disabled = true; bottone.textContent = 'Invio…';
+    chiama('ferie-manda', { op: 'metti', chi: f.chi, dal: f.dal, al: f.al, tipo: f.tipo }).then(pianoArrivato).catch(fallitoFerie);
+  }
+  function togliFerie(bottone) {
+    var x = fe.scelto;
+    bottone.disabled = true; bottone.textContent = 'Invio…';
+    chiama('ferie-manda', { op: 'togli', id: x.id, chi: x.chi, dal: x.dal, al: x.al, tipo: x.tipo }).then(pianoArrivato).catch(fallitoFerie);
+  }
+
   // ---------- le richieste del reparto, per il caporeparto ----------
   function passoRichieste() {
     var html = '<h1>Richieste ' + esc(rc.reparto || 'del reparto') + '</h1>' + (rc.errore ? '<p class="segnale" role="alert">' + esc(rc.errore) + '</p>' : '');
@@ -806,12 +1057,13 @@ body.orario .barra .bt{min-height:50px}
   function pulsanti(errore) {
     if (passo === 0) { barra.hidden = true; return; }
     barra.hidden = false;
+    if (passo === 10) { barra.innerHTML = '<div><button type="button" class="bt piano intero" data-fai="casa">Indietro</button></div>'; return; }
     if (passo === 9) { barra.innerHTML = '<div><button type="button" class="bt piano intero" data-fai="casa">Indietro</button></div>'; return; }
     if (passo === 4) { barra.innerHTML = '<div><button type="button" class="bt piano" data-fai="casa">Fine</button><button type="button" class="bt" data-fai="nuova">Un’altra richiesta</button></div>'; return; }
     if (passo === 8) { barra.innerHTML = '<div><button type="button" class="bt piano" data-fai="casa">Fine</button><button type="button" class="bt" data-fai="riapri-orario">Correggi</button></div>'; return; }
     if (passo === 7) {
-      var mancano = vuote();
-      barra.innerHTML = (errore ? '<p role="alert">' + esc(errore) + '</p>' : '<p class="aiuto">' + aiuto() + (mancano ? '<span>' + mancano + (mancano === 1 ? ' vuota' : ' vuote') + '</span>' : '<span>completo</span>') + '</p>') +
+      var mancano = vuote(), controQuante = errore ? 0 : quantiContro();
+      barra.innerHTML = (controQuante ? '<p class="contano">' + (controQuante === 1 ? 'Un turno non rispetta' : controQuante + ' turni non rispettano') + ' una richiesta</p>' : '') + (errore ? '<p role="alert">' + esc(errore) + '</p>' : '<p class="aiuto">' + aiuto() + (mancano ? '<span>' + mancano + (mancano === 1 ? ' vuota' : ' vuote') + '</span>' : '<span>completo</span>') + '</p>') +
         pennelli() + '<div><button type="button" class="bt piano" data-fai="casa">Esci</button><button type="button" class="bt" data-fai="avanti">' + (d.direzione ? 'Salva in InGrid' : 'Manda al direttore') + '</button></div>';
       return;
     }
@@ -833,7 +1085,7 @@ body.orario .barra .bt{min-height:50px}
     passi.hidden = passo < 1 || passo > 3;
     document.body.classList.toggle('orario', passo === 7);
     Array.prototype.forEach.call(passi.children, function (i, n) { i.className = n < passo ? 'fatto' : ''; });
-    (passo === 9 ? passoRichieste : passo === 7 ? passoOrario : passo === 5 ? passoFoto : [casa, passoCosa, passoQuando, passoPerche][passo])();
+    (passo === 10 ? passoFerie : passo === 9 ? passoRichieste : passo === 7 ? passoOrario : passo === 5 ? passoFoto : [casa, passoCosa, passoQuando, passoPerche][passo])();
     pulsanti();
   }
   function vai(n) { passo = n; if (r) r.prima = null; disegna(); window.scrollTo(0, 0); }
@@ -922,6 +1174,13 @@ body.orario .barra .bt{min-height:50px}
   document.addEventListener('mouseup', finePresa);
   document.addEventListener('contextmenu', function (e) { if (presa || (passo === 7 && e.target.closest && e.target.closest('.tabella-turni'))) e.preventDefault(); });
 
+  // Nel foglio delle ferie, appena si cambia un campo l'errore di prima non vale più.
+  document.addEventListener('change', function (e) {
+    if (passo !== 10 || !fe || !fe.form || !e.target.closest || !e.target.closest('.foglio')) return;
+    fe.form.errore = ''; fe.form.dubbi = null;
+    Array.prototype.forEach.call(document.querySelectorAll('.foglio .segnale,.foglio .avvisi-foglio'), function (x) { x.parentNode.removeChild(x); });
+    var salva = document.querySelector('[data-fai=ferie-salva]'); if (salva) salva.textContent = 'Salva';
+  });
   document.addEventListener('click', function (e) {
     if (Date.now() - saltaTocco < 450) return; // il dito si è appena alzato da una casella trascinata
     if (e.target.closest('[data-info]')) return informazioni(true);
@@ -932,12 +1191,22 @@ body.orario .barra .bt{min-height:50px}
     if (e.target.dataset && e.target.dataset.chiudiInfo) return informazioni(false);
     // Toccare fuori dal foglio dei turni lo chiude.
     if (o && (o.foglio || o.aMano || o.togli || o.riparti || o.persona) && e.target.dataset && e.target.dataset.chiudi) { o.togli = false; o.riparti = false; o.persona = null; o.foglio = null; o.aMano = false; o.tutta = false; return ridisegna(); }
+    if (passo === 10 && fe && (fe.form || fe.scelto) && e.target.dataset && e.target.dataset.chiudiFe) { fe.form = null; fe.scelto = null; fe.errore = ''; return ridisegna(); }
     var b = e.target.closest('button');
     if (!b || !d) return;
     var q = b.dataset;
     if (q.fai === 'orario') return apriOrario(b);
     if (q.rep) return apriOrario(b, Number(q.rep));
     if (q.fai === 'richieste') return apriRichieste();
+    if (q.fai === 'ferie') return apriFerie();
+    if (passo === 10 && fe && fe.piano) {
+      if (q.fai === 'ferie-nuovo') { fe.errore = ''; fe.form = { chi: 0, tipo: 'ferie', dal: '', al: '', errore: '', dubbi: null }; return ridisegna(); }
+      if (q.fai === 'ferie-chiudi') { fe.form = null; fe.scelto = null; fe.errore = ''; return ridisegna(); }
+      if (q.ft && fe.form) { leggiFormFerie(); fe.form.tipo = q.ft; fe.form.dubbi = null; return ridisegna(); }
+      if (q.fai === 'ferie-salva' && fe.form) return salvaFerie(b);
+      if (q.fp !== undefined) { fe.errore = ''; fe.scelto = periodiFerie()[Number(q.fp)]; return ridisegna(); }
+      if (q.fai === 'ferie-togli' && fe.scelto) return togliFerie(b);
+    }
     if (passo === 9 && q.rd !== undefined) { rc.scelta = q.rd ? { rif: q.rif, esito: q.rd } : null; return ridisegna(); }
     if (passo === 9 && q.rdOk && rc.scelta) return decidi(b);
     if (q.fai === 'riapri-orario') return vai(7);
@@ -945,6 +1214,7 @@ body.orario .barra .bt{min-height:50px}
       if (q.os) { apriSettimana(q.os); return ridisegna(); }
       if (q.og !== undefined) { o.giorno = Number(q.og); return ridisegna(); }
       if (q.vista) { o.tabella = q.vista === 'tabella'; ricordo('ingrid-vista-orario', q.vista); return ridisegna(); }
+      if (q.vediGiorno !== undefined) { o.tabella = false; o.giorno = Number(q.vediGiorno); ricordo('ingrid-vista-orario', 'giorno'); return ridisegna(); }
       if (q.pn !== undefined) { o.pennello = o.pennello === q.pn ? null : q.pn; o.primo = null; o.primaCasella = null; return ridisegna(); }
       if (q.fai === 'annulla') { if (o.storia.length) { o.turni = JSON.parse(o.storia.pop()); o.primo = null; o.primaCasella = null; salvaBozza(); } return ridisegna(); }
       if (q.fai === 'riparti') { o.riparti = true; return ridisegna(); }
