@@ -354,8 +354,19 @@ body.orario .barra .bt{min-height:50px}
     barra.hidden = true;
     return true;
   }
+  // La direzione: niente richieste, tutti i reparti da compilare.
+  function casaDirezione() {
+    var html = riquadroInstalla() + '<h1>Orario dei reparti</h1><p class="tenue">Scegli il reparto. Trovi l’orario com’era in InGrid l’ultima volta che dal PC hai premuto «Continua dal telefono».</p>';
+    html += d.reparti.length ? '<div class="turni" style="margin-top:14px">' + d.reparti.map(function (x) {
+      return '<button type="button" class="riga-turno" data-rep="' + x.id + '"><span>' + esc(x.nome) + '</span><b class="niente">' + x.persone + (x.persone === 1 ? ' persona' : ' persone') + '</b></button>';
+    }).join('') + '</div>' : '<p class="vuoto tenue">In InGrid non ci sono ancora reparti con dei dipendenti.</p>';
+    html += '<button type="button" class="collegamento-info" data-info="1">Informazioni sull’app</button>';
+    pagina.innerHTML = html;
+    barra.hidden = true;
+  }
   function casa() {
     if (primaVolta()) return;
+    if (d.direzione) return casaDirezione();
     var e = passate();
     var html = riquadroInstalla() + '<h1>Ciao ' + esc(d.nome.split(' ').slice(-1)[0]) + '</h1>' + (d.testo ? '<p class="segnale">' + esc(d.testo) + '</p>' : '');
     html += d.aperto ? '<button type="button" class="bt intero" data-fai="nuova">Nuova richiesta</button>'
@@ -521,6 +532,11 @@ body.orario .barra .bt{min-height:50px}
     var bozza = null;
     try { bozza = JSON.parse(ricordo(chiaveBozza()) || 'null'); } catch (x) { /* si riparte */ }
     var base = o.rep.base || {}, gia = o.rep.settimane[t] || {};
+    // La bozza vale finché in InGrid quella settimana non è cambiata: se dal PC l'hanno toccata, si riparte da lì.
+    if (bozza && bozza.t && bozza.g !== undefined) bozza = bozza.g === JSON.stringify(gia) ? bozza.t : null;
+    // Una settimana già cominciata in InGrid (c'è almeno un turno con le ore) si apre com'è, senza riempire i vuoti.
+    var cominciata = Object.keys(gia).some(function (k) { return gia[k].some(function (c) { return c && c.indexOf('s:') !== 0; }); });
+    if (cominciata && !bozza) base = {};
     o.turni = {};
     o.rep.persone.forEach(function (p) {
       var b = (bozza || base)[p[0]] || [], g = bozza ? [] : gia[p[0]] || [];
@@ -540,7 +556,7 @@ body.orario .barra .bt{min-height:50px}
     o.riparti = false; salvaBozza(); ridisegna();
   }
   function piena(x) { return x && Object.keys(x).length > 0; }
-  function salvaBozza() { ricordo(chiaveBozza(), JSON.stringify(o.turni)); o.conferma = false; }
+  function salvaBozza() { ricordo(chiaveBozza(), JSON.stringify({ t: o.turni, g: JSON.stringify(o.rep.settimane[o.settimana] || {}) })); o.conferma = false; }
   function vuote() { var n = 0; Object.keys(o.turni).forEach(function (k) { o.turni[k].forEach(function (c) { if (!c) n++; }); }); return n; }
   // I turni fra cui scegliere: quelli di InGrid, quelli nuovi scritti da questo telefono e quelli già nella settimana.
   function chiaveMiei() { return 'ingrid-turni-miei-' + o.rep.id; }
@@ -678,21 +694,21 @@ body.orario .barra .bt{min-height:50px}
     if (n && !o.conferma) { o.conferma = true; return pulsanti((n === 1 ? 'C’è una casella vuota' : 'Ci sono ' + n + ' caselle vuote') + '. Tocca ancora per mandare lo stesso.'); }
     var bottone = barra.querySelector('[data-fai=avanti]');
     bottone.disabled = true; bottone.textContent = 'Invio…';
-    chiama('orario-manda', { settimana: o.settimana, turni: o.turni }).then(function (x) {
+    chiama('orario-manda', { settimana: o.settimana, turni: o.turni, reparto: o.rep.id }).then(function (x) {
       if (x.fuori) return fuori(x.errore);
       if (!x.ok) throw new Error(x.errore || 'Non riuscito. Riprova.');
       var ora = new Date(), scelta = settimane().filter(function (s) { return s.t === o.settimana; })[0];
       var ultima = { cosa: 'Orario ' + o.rep.nome, quando: scelta ? scelta.nome + ', ' + scelta.giorni : o.settimana, inviata: ora.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) + ' alle ' + ora.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) };
-      ricordaPassata(ultima, domenicaDi(o.settimana));
+      if (!d.direzione) ricordaPassata(ultima, domenicaDi(o.settimana));
       passo = 8;
-      pagina.innerHTML = '<h1>Orario inviato</h1>' + biglietto([['Cosa', ultima.cosa], ['Quando', ultima.quando]], 'nuovo', d.nome, 'Compilato da') +
-        '<p class="tenue" style="margin-top:16px">Il direttore lo trova in InGrid accanto alla griglia del reparto. Se devi cambiare qualcosa, correggilo e mandalo di nuovo: vale l’ultimo.</p>';
+      pagina.innerHTML = '<h1>' + (d.direzione ? 'Orario salvato' : 'Orario inviato') + '</h1>' + biglietto([['Cosa', ultima.cosa], ['Quando', ultima.quando]], 'nuovo', d.nome, 'Compilato da') +
+        '<p class="tenue" style="margin-top:16px">' + (d.direzione ? 'Quando apri InGrid sul PC lo trovi nella fascia «Dall’app»: lo guardi e lo metti nella griglia. Se cambi ancora qualcosa, salvalo di nuovo: vale l’ultimo.' : 'Il direttore lo trova in InGrid accanto alla griglia del reparto. Se devi cambiare qualcosa, correggilo e mandalo di nuovo: vale l’ultimo.') + '</p>';
       pulsanti(); window.scrollTo(0, 0);
     }).catch(function (x) { pulsanti(x.message); });
   }
-  function apriOrario(bottone) {
+  function apriOrario(bottone, reparto) {
     bottone.disabled = true;
-    chiama('orario-apri').then(function (x) {
+    chiama('orario-apri', { reparto: reparto || 0 }).then(function (x) {
       if (x.fuori) return fuori(x.errore);
       if (!x.ok) throw new Error(x.errore || 'Non riuscito. Riprova.');
       o = { rep: x.reparto, giorno: 0, foglio: null, aMano: false, tutta: false, conferma: false, pennello: null, tabella: ricordo('ingrid-vista-orario') !== 'giorno' };
@@ -723,7 +739,7 @@ body.orario .barra .bt{min-height:50px}
     if (passo === 7) {
       var mancano = vuote();
       barra.innerHTML = (errore ? '<p role="alert">' + esc(errore) + '</p>' : '<p class="aiuto">' + aiuto() + (mancano ? '<span>' + mancano + (mancano === 1 ? ' vuota' : ' vuote') + '</span>' : '<span>completo</span>') + '</p>') +
-        pennelli() + '<div><button type="button" class="bt piano" data-fai="casa">Esci</button><button type="button" class="bt" data-fai="avanti">Manda al direttore</button></div>';
+        pennelli() + '<div><button type="button" class="bt piano" data-fai="casa">Esci</button><button type="button" class="bt" data-fai="avanti">' + (d.direzione ? 'Salva in InGrid' : 'Manda al direttore') + '</button></div>';
       return;
     }
     if (passo === 6) { barra.innerHTML = '<div><button type="button" class="bt piano" data-fai="casa">Fine</button><button type="button" class="bt" data-fai="foto">Un’altra foto</button></div>'; return; }
@@ -785,6 +801,7 @@ body.orario .barra .bt{min-height:50px}
     if (!b || !d) return;
     var q = b.dataset;
     if (q.fai === 'orario') return apriOrario(b);
+    if (q.rep) return apriOrario(b, Number(q.rep));
     if (q.fai === 'riapri-orario') return vai(7);
     if (passo === 7) {
       if (q.os) { apriSettimana(q.os); return ridisegna(); }
