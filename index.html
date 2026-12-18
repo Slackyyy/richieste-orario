@@ -342,7 +342,7 @@ body.orario .barra .bt{min-height:50px}
 
   var d = null;       // quello che lo script dice del negozio e di chi sei
   var r = null;       // la richiesta che stai compilando
-  var VERSIONE = '1.31'; // cambia insieme al NOME in sw.js
+  var VERSIONE = '1.32'; // cambia insieme al NOME in sw.js
   var passo = 0;      // 0 casa, 1 cosa, 2 quando, 3 perché, 4 inviata
   var pb = null;      // l'orario che chi dirige sta pubblicando dal telefono (passo 11)
   var fe = null;      // il Piano ferie che chi dirige sta guardando (passo 10)
@@ -656,7 +656,7 @@ body.orario .barra .bt{min-height:50px}
     try { bozza = JSON.parse(ricordo(chiaveBozza()) || 'null'); } catch (x) { /* si riparte */ }
     var base = o.rep.base || {}, gia = o.rep.settimane[t] || {};
     // La bozza vale finché in InGrid quella settimana non è cambiata: se dal PC l'hanno toccata, si riparte da lì.
-    o.bozzaPersa = false;
+    o.bozzaPersa = false; o.cambiataDalPC = false;
     if (bozza && bozza.t && bozza.g !== undefined) { o.bozzaPersa = bozza.g !== JSON.stringify(gia); bozza = o.bozzaPersa ? null : bozza.t; if (o.bozzaPersa) ricordo(chiaveBozza(), null); }
     // Una settimana già cominciata in InGrid (c'è almeno un turno con le ore) si apre com'è, senza riempire i vuoti.
     var cominciata = Object.keys(gia).some(function (k) { return gia[k].some(function (c) { return c && c.indexOf('s:') !== 0; }); });
@@ -735,6 +735,7 @@ body.orario .barra .bt{min-height:50px}
     var freccia = function (k, segno, detto) { return '<button type="button" aria-label="' + detto + '"' + (tutte[k] ? ' data-os="' + tutte[k].t + '"' : ' disabled') + '>' + segno + '</button>'; };
     var html = '<h1>Orario ' + esc(o.rep.nome) + '</h1><div class="cambia-settimana">' + freccia(quale - 1, '‹', 'Settimana prima') +
       '<div><b>' + tutte[quale].nome + '</b><small>' + tutte[quale].giorni + '</small></div>' + freccia(quale + 1, '›', 'Settimana dopo') + '</div>' +
+      (o.cambiataDalPC ? '<p class="segnale">Dal PC questa settimana è stata cambiata mentre compilavi. Qui resta la tua versione.</p>' : '') +
       (o.bozzaPersa ? '<p class="segnale">In InGrid questa settimana è cambiata: quello che avevi cominciato su questo telefono non vale più. Riparti da qui.</p>' : '') +
       '<div class="attrezzi"><button type="button" data-fai="annulla"' + (o.storia.length ? '' : ' disabled') + '>' + segno('M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3') + 'Annulla</button>' +
       '<button type="button" data-fai="riparti" aria-label="Svuota o riparti">' + segno('M4 7h16M10 11v6M14 11v6M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M9 7V4h6v3') + 'Svuota</button>' +
@@ -1459,6 +1460,55 @@ body.orario .barra .bt{min-height:50px}
   if (!accesso) { senzaAccesso(); return; }
   // Subito quello che il telefono ricorda, poi quello fresco.
   try { var vecchia = JSON.parse(ricordo('ingrid-scheda') || 'null'); if (vecchia && vecchia.di === accesso) { apri(vecchia.d); disegna(); } } catch (x) { /* si aspetta la rete */ }
+  // ---------- tenersi aggiornati ----------
+  // Mentre una schermata è aperta l'app chiede ogni minuto se è cambiato qualcosa, e subito
+  // quando si torna sull'app. Non tocca niente mentre si sta scegliendo o scrivendo.
+  var inRinfresco = false, ultimoRinfresco = Date.now();
+  function uguali(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+  function rinfresca() {
+    if (inRinfresco || !d || !accesso || document.hidden || presa || document.querySelector('.velo')) return;
+    var p = passo, cosa = null;
+    if (p === 0) cosa = chiama('entra').then(function (x) {
+      if (x.fuori) return fuori(x.errore);
+      if (!x.ok || passo !== 0 || document.querySelector('.velo')) return;
+      var scritta = JSON.stringify({ di: accesso, d: x });
+      if (scritta === ricordo('ingrid-scheda')) return;
+      ricordo('ingrid-scheda', scritta); apri(x); ridisegna();
+    });
+    else if (p === 9 && rc && rc.lista && !rc.scelta) cosa = chiama('richieste-apri').then(function (x) {
+      if (x.fuori) return fuori(x.errore);
+      if (x.ok && passo === 9 && !rc.scelta && !uguali(x.richieste, rc.lista)) arrivate(x);
+    });
+    else if (p === 10 && fe && fe.piano && !fe.form && !fe.scelto) cosa = chiama('ferie-apri').then(function (x) {
+      if (x.fuori) return fuori(x.errore);
+      if (x.ok && passo === 10 && !fe.form && !fe.scelto && !uguali(x.piano, fe.piano)) pianoArrivato(x);
+    });
+    else if (p === 7 && o && !o.foglio && !o.aMano) cosa = chiama('orario-apri', { reparto: d.direzione ? o.rep.id : 0 }).then(function (x) {
+      if (x.fuori) return fuori(x.errore);
+      if (!x.ok || passo !== 7 || o.foglio || o.aMano || presa || document.querySelector('.velo') || uguali(x.reparto, o.rep)) return;
+      var prima = o.rep.settimane[o.settimana] || {}, dopo = x.reparto.settimane[o.settimana] || {};
+      var toccata = o.storia.length > 0 || !!ricordo(chiaveBozza());
+      o.rep = x.reparto;
+      if (!toccata) apriSettimana(o.settimana);
+      else {
+        // Chi stava compilando tiene la sua versione; le persone seguono l'elenco di InGrid.
+        var nuovi = {};
+        o.rep.persone.forEach(function (q) { nuovi[q[0]] = o.turni[q[0]] || [0, 1, 2, 3, 4, 5, 6].map(function (g) { return (dopo[q[0]] || [])[g] || ''; }); });
+        if (Object.keys(nuovi).sort().join() !== Object.keys(o.turni).sort().join()) o.storia = []; // «Annulla» non può riportare un elenco di persone che non c'è più
+        o.turni = nuovi; o.primo = null; o.primaCasella = null;
+        if (!uguali(prima, dopo)) o.cambiataDalPC = true;
+        salvaBozza();
+      }
+      ridisegna();
+    });
+    if (!cosa) return;
+    inRinfresco = true;
+    var fine = function () { inRinfresco = false; ultimoRinfresco = Date.now(); };
+    cosa.then(fine, fine);
+  }
+  setInterval(function () { if (Date.now() - ultimoRinfresco >= 60000) rinfresca(); }, 15000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - ultimoRinfresco >= 10000) rinfresca(); });
+
   chiama('entra').then(function (x) {
     if (x.fuori) return fuori(x.errore);
     if (!x.ok) throw new Error(x.errore || 'Non riuscito. Riprova.');
