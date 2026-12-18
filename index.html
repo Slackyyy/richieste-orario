@@ -226,6 +226,12 @@ body.orario h1{font-size:24px;margin:2px 0 8px}
 .tc{display:block;width:100%;min-width:50px;min-height:50px;padding:2px 1px;border:0;border-radius:0;background:transparent;color:inherit;font:600 15px/1.12 Barlow,system-ui,sans-serif}
 .tc.mat{background:var(--mat);color:var(--mat-t)}.tc.pom{background:var(--pom);color:var(--pom-t)}.tc.spz{background:var(--spz);color:var(--spz-t)}
 .tc.fitta{font-size:12.5px}
+.cambi{background:var(--carta);border-radius:14px;box-shadow:var(--ombra);padding:14px;margin:14px 0 4px;border-left:5px solid var(--ambra)}
+.cambi>b{display:block;font:600 19px/1.2 Barlow,system-ui,sans-serif}.cambi>small{display:block;color:var(--tenue);margin-top:2px}
+.cambi ul{list-style:none;margin:10px 0 12px;padding:0;display:grid;gap:6px}
+.cambi li{display:flex;justify-content:space-between;gap:10px;font-size:15px;border-top:1px solid var(--riga);padding-top:6px}.cambi li b{white-space:nowrap}.cambi li s{color:var(--tenue);font-weight:400}
+.nome-app{display:inline-flex;align-items:center;gap:8px}.segno-info{width:20px;height:20px;flex:none;opacity:.75}
+.ore-giorno{display:block;font:500 10.5px/1.25 system-ui,sans-serif;opacity:.7;font-variant-numeric:tabular-nums}
 .tc{position:relative}
 .tc.contro{box-shadow:inset 0 0 0 3px var(--rosso)}
 .tc.lieve{box-shadow:inset 0 0 0 3px var(--ambra)}
@@ -286,7 +292,7 @@ body.orario .barra .bt{min-height:50px}
 </style>
 </head>
 <body>
-<header><div class="testata"><button type="button" class="nome-app" data-info="1" aria-label="Informazioni sull’app"><b><i>InGrid</i> Orario</b></button><span id="negozio"></span></div><div class="passi" id="passi" hidden><i></i><i></i><i></i></div></header>
+<header><div class="testata"><button type="button" class="nome-app" data-info="1" aria-label="Informazioni sull’app"><b><i>InGrid</i> Orario</b><svg class="segno-info" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button><span id="negozio"></span></div><div class="passi" id="passi" hidden><i></i><i></i><i></i></div></header>
 <main id="pagina"><p class="vuoto tenue">Un attimo…</p></main>
 <div class="barra" id="barra" hidden></div>
 <script src="config.js"></script>
@@ -297,7 +303,7 @@ body.orario .barra .bt{min-height:50px}
   var pagina = document.getElementById('pagina'), barra = document.getElementById('barra'), passi = document.getElementById('passi');
   var iPhone = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var installata = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
-  var TIPI = { libero: 'Il giorno libero', fine: 'Finire entro una certa ora', inizio: 'Iniziare da una certa ora in poi', spezzato: 'Il turno spezzato', continuo: 'Il turno continuo' };
+  var TIPI = { libero: 'Il giorno libero', fine: 'Finire entro una certa ora', inizio: 'Iniziare da una certa ora in poi', spezzato: 'Il turno spezzato', continuo: 'Il turno continuo', ferie: 'Le ferie' };
 
   function ricordo(chiave, valore) {
     try {
@@ -342,7 +348,7 @@ body.orario .barra .bt{min-height:50px}
 
   var d = null;       // quello che lo script dice del negozio e di chi sei
   var r = null;       // la richiesta che stai compilando
-  var VERSIONE = '1.32'; // cambia insieme al NOME in sw.js
+  var VERSIONE = '1.33'; // cambia insieme al NOME in sw.js
   var passo = 0;      // 0 casa, 1 cosa, 2 quando, 3 perché, 4 inviata
   var pb = null;      // l'orario che chi dirige sta pubblicando dal telefono (passo 11)
   var fe = null;      // il Piano ferie che chi dirige sta guardando (passo 10)
@@ -402,7 +408,9 @@ body.orario .barra .bt{min-height:50px}
   }
   function periodo(g, f) { return f && f !== g ? 'Da ' + giornoBello(g) + ' a ' + giornoBello(f) : giornoBello(g).replace(/^./, function (c) { return c.toUpperCase(); }); }
   function bigliettoInCorso() {
-    return biglietto([['Cosa', cosaDetta(r), 1], ['Quando', quandoDetto(r), 2], ['Perché', r.motivo, 3, 'da scegliere', r.nota]], '', d.nome);
+    var voci = [['Cosa', cosaDetta(r), 1], ['Quando', quandoDetto(r), 2]];
+    if (!r.s || r.s.k !== 'ferie') voci.push(['Perché', r.motivo, 3, 'da scegliere', r.nota]);
+    return biglietto(voci, '', d.nome);
   }
 
   // ---------- le schermate ----------
@@ -444,11 +452,32 @@ body.orario .barra .bt{min-height:50px}
     pagina.innerHTML = html;
     barra.hidden = true;
   }
+  // Dove la direzione ha cambiato l'orario mandato dal caporeparto: casella per casella, finché non dice «Ho visto».
+  function turnoDetto(c) {
+    if (!c) return 'vuoto';
+    if (!/^\d{1,2}:\d\d-/.test(c)) return c;
+    return c.split('+').map(function (p) { var q = p.split('-'); return oraCorta(q[0]) + '–' + oraCorta(q[1] || ''); }).join(' · ');
+  }
+  function cambiDaVedere() {
+    var visti = ricordo('ingrid-cambi-visti') || '';
+    return (d.cambi || []).filter(function (c) { return visti.indexOf(JSON.stringify(c)) < 0; });
+  }
+  function riquadroCambi() {
+    return cambiDaVedere().map(function (c) {
+      var lunedi = giorno(c.settimana), fine = new Date(lunedi.getFullYear(), lunedi.getMonth(), lunedi.getDate() + 6);
+      return '<section class="cambi"><b>Il direttore ha cambiato ' + (c.voci.length === 1 ? 'un turno' : c.voci.length + ' turni') + ' del tuo orario</b>' +
+        '<small>Settimana dal ' + lunedi.getDate() + (lunedi.getMonth() !== fine.getMonth() ? ' ' + lunedi.toLocaleDateString('it-IT', { month: 'long' }) : '') + ' al ' + fine.getDate() + ' ' + fine.toLocaleDateString('it-IT', { month: 'long' }) + '</small><ul>' +
+        c.voci.map(function (v) {
+          var g = new Date(lunedi.getFullYear(), lunedi.getMonth(), lunedi.getDate() + v[1]);
+          return '<li><span>' + esc(v[0]) + ' · ' + GIORNI[v[1]].slice(0, 3) + ' ' + g.getDate() + '</span><b><s>' + esc(turnoDetto(v[2])) + '</s> → ' + esc(turnoDetto(v[3])) + '</b></li>';
+        }).join('') + '</ul><button type="button" class="bt piano intero" data-fai="cambi-visti">Ho visto</button></section>';
+    }).join('');
+  }
   function casa() {
     if (primaVolta()) return;
     if (d.direzione) return casaDirezione();
     var e = passate();
-    var html = riquadroInstalla() + '<h1>Ciao ' + esc(d.nome.split(' ').slice(-1)[0]) + '</h1>' + (d.testo ? '<p class="segnale">' + esc(d.testo) + '</p>' : '');
+    var html = riquadroInstalla() + '<h1>Ciao ' + esc(d.nome.split(' ').slice(-1)[0]) + '</h1>' + (d.testo ? '<p class="segnale">' + esc(d.testo) + '</p>' : '') + riquadroCambi();
     html += d.aperto ? '<button type="button" class="bt intero" data-fai="nuova">Nuova richiesta</button>'
       : '<button type="button" class="bt intero" disabled>Nuova richiesta</button><p class="chiuso"><b>Al momento non si accettano richieste.</b> Quando riaprono, il pulsante torna attivo.</p>';
     if (d.reparto) html += '<button type="button" class="bt piano intero" data-fai="orario" style="margin-top:10px">Compila l’orario del reparto</button>';
@@ -495,6 +524,21 @@ body.orario .barra .bt{min-height:50px}
     return '<div class="giorni">' + html + '</div>';
   }
 
+  // Senza nomi: se nel reparto qualcuno ha già chiesto quei giorni, o è in ferie, lo si dice prima di mandare.
+  function giaChiesto() {
+    var oc = d.occupati, dal = r.giorno, al = r.piu && r.fino && r.fino > r.giorno ? r.fino : r.giorno;
+    if (!oc || !oc.giorni || !dal) return '';
+    var liberi = 0, ferie = 0;
+    oc.giorni.forEach(function (v) { if (v[0] <= al && v[1] >= dal) { if (v[2] === 'f') ferie++; else liberi++; } });
+    if (!liberi && !ferie) return '';
+    var frasi = [];
+    if (ferie) frasi.push(ferie === 1 ? 'un collega è in ferie o le ha chieste' : ferie + ' colleghi sono in ferie o le hanno chieste');
+    if (liberi) frasi.push(liberi === 1 ? 'un collega ha già chiesto il giorno libero' : liberi + ' colleghi hanno già chiesto il giorno libero');
+    return '<p class="segnale" style="margin-top:14px"><b>' + (al > dal ? 'In quei giorni' : 'Quel giorno') + ' nel tuo reparto: ' + frasi.join('; ') + '.</b>' +
+      (r.s.k === 'ferie' && oc.massimo && ferie >= oc.massimo ? ' Per le ferie il reparto è già al limite di assenti (' + oc.massimo + ').' : '') +
+      ' Puoi mandarla lo stesso: decide ' + (r.s.k === 'ferie' ? 'la direzione' : 'il caporeparto o il direttore') + '.</p>';
+  }
+
   function passoQuando() {
     var k = r.s.k, html = bigliettoInCorso();
     if (k === 'fine' || k === 'inizio') {
@@ -507,7 +551,18 @@ body.orario .barra .bt{min-height:50px}
         return '<button type="button" class="scelta" data-collega="' + c.i + '" aria-pressed="' + (r.collega === c.i) + '">' + esc(c.n) + '</button>';
       }).join('') + '</div>';
     }
+    if (k === 'ferie') {
+      var oggi = iso(new Date());
+      html += '<h2>Da che giorno a che giorno<small>Per un giorno solo metti la stessa data. Le ferie le decide la direzione.</small></h2>' +
+        '<div class="due-campi"><div><label class="etichetta-campo" for="rf-dal">Dal</label><input class="campo" type="date" id="rf-dal" min="' + oggi + '" value="' + esc(r.giorno) + '"></div>' +
+        '<div><label class="etichetta-campo" for="rf-al">Al</label><input class="campo" type="date" id="rf-al" min="' + esc(r.giorno || oggi) + '" value="' + esc(r.fino) + '"></div></div>' + giaChiesto();
+      pagina.innerHTML = html;
+      document.getElementById('rf-dal').addEventListener('change', function (e) { r.giorno = e.target.value; if (!r.fino || r.fino < r.giorno) r.fino = r.giorno; ridisegna(); });
+      document.getElementById('rf-al').addEventListener('change', function (e) { r.fino = e.target.value; ridisegna(); });
+      return;
+    }
     html += '<h2 id="che-giorno">Che giorno' + (r.giorno ? '' : '<small>Tocca il giorno qui sotto.</small>') + '</h2>' + striscia('giorno', '', r.giorno, r.piu && r.fino ? [r.giorno, r.fino] : null);
+    if (k === 'libero') html += giaChiesto();
     if (k !== 'cambio') {
       html += '<button type="button" class="interruttore" data-fai="piu" aria-pressed="' + r.piu + '">Sono più giorni di fila</button>';
       if (r.piu && r.giorno) html += '<h2>Fino a che giorno</h2>' + striscia('fino', r.giorno, r.fino, null);
@@ -526,8 +581,9 @@ body.orario .barra .bt{min-height:50px}
   }
 
   function inviata(ultima) {
-    pagina.innerHTML = '<h1>Richiesta inviata</h1>' + biglietto([['Cosa', ultima.cosa], ['Quando', ultima.quando], ['Perché', ultima.motivo]], 'nuovo', d.nome) +
-      '<p class="tenue" style="margin-top:16px">La valuta il tuo caporeparto o il direttore: la risposta la trovi qui nell’app, in «Le tue richieste». Vale solo quando la vedi nell’orario pubblicato.</p>';
+    var ferie = ultima.k === 'ferie';
+    pagina.innerHTML = '<h1>Richiesta inviata</h1>' + biglietto(ferie ? [['Cosa', ultima.cosa], ['Quando', ultima.quando]] : [['Cosa', ultima.cosa], ['Quando', ultima.quando], ['Perché', ultima.motivo]], 'nuovo', d.nome) +
+      '<p class="tenue" style="margin-top:16px">' + (ferie ? 'La valuta la direzione:' : 'La valuta il tuo caporeparto o il direttore:') + ' la risposta la trovi qui nell’app, in «Le tue richieste». Vale solo quando la vedi nell’orario pubblicato.</p>';
   }
 
   // ---------- le settimane fra cui scegliere ----------
@@ -702,7 +758,7 @@ body.orario .barra .bt{min-height:50px}
   function aiuto() {
     if (scambia()) return o.primo ? 'Ora tocca la seconda persona: si scambiano tutta la settimana.' : o.primaCasella ? 'Ora tocca la seconda casella: si scambiano.' : o.tabella ? 'Tocca due caselle per scambiarle, o due nomi per scambiare tutta la settimana.' : 'Tocca le due persone da scambiare: si scambiano tutta la settimana.';
     if (!attivo()) return o.tabella ? 'Tocca una casella per cambiarla. Tienila premuta e trascinala su un’altra per copiarla.' : 'Scegli un turno qui sotto, poi tocca le caselle. Oppure tocca una casella.';
-    if (o.pennello === '') return 'Cancella: tocca le caselle da svuotare.' + (o.tabella ? ' Un nome = tutta la sua settimana.' : '');
+    if (o.pennello === '') return 'Gomma: tocca le caselle da cancellare.' + (o.tabella ? ' Un nome = tutta la sua settimana.' : '');
     return '«' + esc(casellaDetta(o.pennello)) + '»: tocca le caselle.' + (o.tabella ? ' Un nome = tutta la sua settimana, un giorno = tutti.' : '');
   }
   // La malattia non la segna il caporeparto: la mette la direzione in InGrid.
@@ -725,8 +781,8 @@ body.orario .barra .bt{min-height:50px}
     if (!c) return '';
     var detta = casellaDetta(c);
     if (c.indexOf('s:') === 0) return esc(detta.length > 6 ? detta.slice(0, 5) + '.' : detta);
-    var pezzi = detta.split(' · ');
-    return pezzi.map(function (p) { return pezzi.length === 1 && p.length > 6 ? p.replace('–', '–<br>') : p; }).join('<br>');
+    var pezzi = detta.split(' · '), m = minutiCasella(c);
+    return pezzi.map(function (p) { return pezzi.length === 1 && p.length > 6 ? p.replace('–', '–<br>') : p; }).join('<br>') + (m ? '<small class="ore-giorno">' + oreDette(m) + ' h</small>' : '');
   }
   function passoOrario() {
     var lunedi = giorno(o.settimana), turni = tuttiTurni(), tutte = settimane(), quale = 0;
@@ -738,8 +794,8 @@ body.orario .barra .bt{min-height:50px}
       (o.cambiataDalPC ? '<p class="segnale">Dal PC questa settimana è stata cambiata mentre compilavi. Qui resta la tua versione.</p>' : '') +
       (o.bozzaPersa ? '<p class="segnale">In InGrid questa settimana è cambiata: quello che avevi cominciato su questo telefono non vale più. Riparti da qui.</p>' : '') +
       '<div class="attrezzi"><button type="button" data-fai="annulla"' + (o.storia.length ? '' : ' disabled') + '>' + segno('M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3') + 'Annulla</button>' +
-      '<button type="button" data-fai="riparti" aria-label="Svuota o riparti">' + segno('M4 7h16M10 11v6M14 11v6M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M9 7V4h6v3') + 'Svuota</button>' +
-      '<button type="button" data-pn="" aria-pressed="' + (o.pennello === '') + '" aria-label="Cancella le caselle che tocchi">' + segno('M19 20H8.5l-4.2-4.3a1 1 0 0 1 0-1.4l10-10a1 1 0 0 1 1.4 0l5 5a1 1 0 0 1 0 1.4L11.5 20M18 13.3 11.7 7') + 'Cancella</button>' +
+      '<button type="button" data-fai="riparti" aria-label="Rifai la settimana da capo">' + segno('M4 12a8 8 0 1 0 2.6-5.9M4 4v5h5') + 'Da capo</button>' +
+      '<button type="button" data-pn="" aria-pressed="' + (o.pennello === '') + '" aria-label="Gomma: cancella le caselle che tocchi">' + segno('M19 20H8.5l-4.2-4.3a1 1 0 0 1 0-1.4l10-10a1 1 0 0 1 1.4 0l5 5a1 1 0 0 1 0 1.4L11.5 20M18 13.3 11.7 7') + 'Gomma</button>' +
       '<button type="button" data-pn="' + SCAMBIO + '" aria-pressed="' + scambia() + '" aria-label="Scambia due persone">' + segno('M7 4 3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7') + 'Scambia</button>' +
       '<button type="button" data-vista="' + (o.tabella ? 'giorno' : 'tabella') + '">' + (o.tabella ? segno('M4 6h16M4 12h16M4 18h16') + 'Per giorno' : segno('M4 5h16v14H4zM4 10h16M9.3 5v14M14.7 5v14') + 'Settimana') + '</button></div>';
     if (o.tabella) {
@@ -773,8 +829,8 @@ body.orario .barra .bt{min-height:50px}
         }).join('') + '</div>';
     }
     if (o.riparti) {
-      html += '<div class="velo" data-chiudi="1"><div class="foglio" role="dialog" aria-label="Svuota o riparti"><h3>Svuota o riparti</h3><p class="tenue">Sostituisce quello che c’è in questa settimana. Se sbagli, c’è «Annulla».</p><div class="turni" style="margin-top:10px">' +
-        '<button type="button" class="riga-turno" data-da="vuoto"><span>Svuota tutti gli orari</span></button>' +
+      html += '<div class="velo" data-chiudi="1"><div class="foglio" role="dialog" aria-label="Rifai la settimana da capo"><h3>Rifai la settimana da capo</h3><p class="tenue">Sostituisce tutto quello che c’è in questa settimana. Se sbagli, c’è «Annulla».</p><div class="turni" style="margin-top:10px">' +
+        '<button type="button" class="riga-turno" data-da="vuoto"><span>Riparti da vuoto</span></button>' +
         (piena(o.rep.base) ? '<button type="button" class="riga-turno" data-da="base"><span>Riparti dall’ultima settimana fatta</span></button>' : '') +
         (piena(o.rep.prima) ? '<button type="button" class="riga-turno" data-da="prima"><span>Riparti dalla settimana prima ancora</span></button>' : '') +
         '</div></div></div>';
@@ -1208,6 +1264,7 @@ body.orario .barra .bt{min-height:50px}
     if (passo === 1) return r.s ? '' : 'Scegli cosa ti serve';
     if (passo === 2) {
       var k = r.s.k;
+      if (k === 'ferie') return !r.giorno ? 'Scegli il primo giorno' : !r.fino ? 'Scegli l’ultimo giorno' : r.fino < r.giorno ? 'L’ultimo giorno viene dopo il primo' : r.giorno < iso(new Date()) ? 'Scegli un giorno che deve ancora venire' : '';
       return (k === 'fine' || k === 'inizio') && !r.ora ? 'Scegli l’ora' : k === 'cambio' && !r.collega ? 'Scegli il collega' : !r.giorno ? 'Scegli il giorno' : r.piu && k !== 'cambio' && !r.fino ? 'Scegli fino a che giorno' : '';
     }
     if (passo === 3) return !r.motivo ? 'Scegli il motivo' : altro() && !r.nota.trim() ? 'Scrivi il motivo' : '';
@@ -1237,7 +1294,7 @@ body.orario .barra .bt{min-height:50px}
       return;
     }
     barra.innerHTML = (errore ? '<p role="alert">' + esc(errore) + '</p>' : manca() ? '<p class="manca">' + esc(manca()) + '</p>' : '') + '<div><button type="button" class="bt piano" data-fai="indietro">' + (passo === 1 ? 'Annulla' : 'Indietro') + '</button>' +
-      '<button type="button" class="bt" data-fai="avanti"' + (manca() ? ' disabled' : '') + '>' + (passo === 3 ? 'Invia la richiesta' : 'Avanti') + '</button></div>';
+      '<button type="button" class="bt" data-fai="avanti"' + (manca() ? ' disabled' : '') + '>' + (passo === 3 || (passo === 2 && r.s.k === 'ferie') ? 'Invia la richiesta' : 'Avanti') + '</button></div>';
   }
   function disegna() {
     passi.hidden = passo < 1 || passo > 3;
@@ -1251,7 +1308,7 @@ body.orario .barra .bt{min-height:50px}
 
   // alPosto: true = prende il posto di quelle già mandate per quei giorni, false = si aggiunge; senza, prima si guarda se ce ne sono.
   function invia(alPosto) {
-    var dati = { cosa: r.s.k, testo: r.s.k === 'altro' ? r.s.t : '', ora: r.ora, collega: r.collega, giorno: r.giorno, fino: r.piu && r.s.k !== 'cambio' ? r.fino : '', motivo: r.motivo, nota: r.nota.trim() };
+    var dati = { cosa: r.s.k, testo: r.s.k === 'altro' ? r.s.t : '', ora: r.ora, collega: r.collega, giorno: r.giorno, fino: r.piu && r.s.k !== 'cambio' && r.fino !== r.giorno ? r.fino : '', motivo: r.motivo, nota: r.nota.trim() };
     var prima = passate().filter(function (x) { return tocca(x, dati); });
     if (prima.some(function (x) { return uguale(x, dati); })) return pulsanti('Questa richiesta l’hai già mandata: la trovi in «Le tue richieste».');
     if (alPosto === undefined && prima.length) { r.prima = prima; return pulsanti(); }
@@ -1424,12 +1481,13 @@ body.orario .barra .bt{min-height:50px}
     if (q.fai === 'installa') { if (chiedeInstallazione) { chiedeInstallazione.prompt(); chiedeInstallazione = null; disegna(); } return; }
     if (q.fai === 'nuova') { r = { s: null, ora: '', collega: 0, collegaNome: '', giorno: '', piu: false, fino: '', motivo: '', nota: '' }; return vai(1); }
     if (q.fai === 'casa') return vai(0);
+    if (q.fai === 'cambi-visti') { ricordo('ingrid-cambi-visti', JSON.stringify(d.cambi || [])); return ridisegna(); }
     if (q.fai === 'aggiungi') return invia(false);
     if (q.fai === 'alposto') return invia(true);
     if (q.fai === 'indietro') return vai(passo - 1);
-    if (q.fai === 'avanti') { if (manca()) return; return passo === 3 ? invia() : vai(passo + 1); }
+    if (q.fai === 'avanti') { if (manca()) return; return passo === 3 || (passo === 2 && r.s.k === 'ferie') ? invia() : vai(passo + 1); }
     if (q.vai) return vai(Number(q.vai));
-    if (q.cosa !== undefined) { var s = scelte[Number(q.cosa)]; if (r.s !== s) { r.s = s; r.ora = ''; r.collega = 0; r.collegaNome = ''; } return vai(2); } // scelto: si va avanti da soli
+    if (q.cosa !== undefined) { var s = scelte[Number(q.cosa)]; if (r.s !== s) { if (s.k === 'ferie' || (r.s && r.s.k === 'ferie')) { r.giorno = ''; r.fino = ''; r.motivo = ''; r.nota = ''; } r.s = s; r.ora = ''; r.collega = 0; r.collegaNome = ''; r.piu = s.k === 'ferie' ? true : r.piu; } return vai(2); } // scelto: si va avanti da soli
     if (q.ora) {
       r.ora = q.ora; ridisegna();
       // Scelta l'ora manca ancora il giorno: lo si porta sotto gli occhi.
