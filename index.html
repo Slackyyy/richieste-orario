@@ -200,7 +200,7 @@ body.orario h1{font-size:24px;margin:2px 0 8px}
 .cambia-settimana small{color:var(--tenue);font-size:13px}
 .cambia-settimana button{flex:0 0 48px;height:48px;border:0;border-radius:10px;background:var(--banco);font:600 26px/1 system-ui,sans-serif}
 .cambia-settimana button[disabled]{opacity:.25}
-.attrezzi{display:grid;grid-template-columns:repeat(4,1fr);margin:10px 0 12px;background:var(--carta);border-radius:14px;box-shadow:var(--ombra);padding:4px;gap:2px}
+.attrezzi{display:grid;grid-template-columns:repeat(5,1fr);margin:10px 0 12px;background:var(--carta);border-radius:14px;box-shadow:var(--ombra);padding:4px;gap:2px}
 .attrezzi button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;padding:6px 2px;background:transparent;border:0;border-radius:10px;font:600 14px/1 Barlow,system-ui,sans-serif;color:var(--testo);white-space:nowrap}
 .attrezzi svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .attrezzi button:active{background:var(--banco)}
@@ -746,7 +746,8 @@ body.orario .barra .bt{min-height:50px}
   function aiuto() {
     if (scambia()) return o.primo ? 'Ora tocca la seconda persona: si scambiano tutta la settimana.' : o.primaCasella ? 'Ora tocca la seconda casella: si scambiano.' : o.tabella ? 'Tocca due caselle per scambiarle, o due nomi per scambiare tutta la settimana.' : 'Tocca le due persone da scambiare: si scambiano tutta la settimana.';
     if (!attivo()) return o.tabella ? 'Tocca una casella per cambiarla. Tienila premuta e trascinala su un’altra per copiarla.' : 'Scegli un turno qui sotto, poi tocca le caselle. Oppure tocca una casella.';
-    return '«' + esc(casellaDetta(o.pennello) || 'vuoto') + '»: tocca le caselle.' + (o.tabella ? ' Un nome = tutta la sua settimana, un giorno = tutti.' : '');
+    if (o.pennello === '') return 'Cancella: tocca le caselle da svuotare.' + (o.tabella ? ' Un nome = tutta la sua settimana.' : '');
+    return '«' + esc(casellaDetta(o.pennello)) + '»: tocca le caselle.' + (o.tabella ? ' Un nome = tutta la sua settimana, un giorno = tutti.' : '');
   }
   // La malattia non la segna il caporeparto: la mette la direzione in InGrid.
   function assenzeDaScegliere() { return o.rep.assenze.filter(function (x) { return !/malatt/i.test(x[1]); }); }
@@ -761,7 +762,7 @@ body.orario .barra .bt{min-height:50px}
     return '<div class="pennelli"><button type="button" class="pennello piano" data-fai="nuovo-turno">+ Nuovo</button>' +
       tuttiTurni().map(function (c) { return '<button type="button" class="pennello ' + tinta(c) + '" data-pn="' + c + '" aria-pressed="' + (o.pennello === c) + '">' + esc(casellaDetta(c)) + '</button>'; }).join('') +
       assenzeDaScegliere().map(function (x) { return '<button type="button" class="pennello assenza" data-pn="s:' + esc(x[0]) + '" aria-pressed="' + (o.pennello === 's:' + x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') +
-      '<button type="button" class="pennello piano" data-pn="" aria-pressed="' + (o.pennello === '') + '">Vuoto</button></div>';
+      '</div>';
   }
   // Una casella della tabella: stretta, quindi i turni lunghi vanno a capo.
   function nellaCasella(c) {
@@ -780,6 +781,7 @@ body.orario .barra .bt{min-height:50px}
       '<div><b>' + tutte[quale].nome + '</b><small>' + tutte[quale].giorni + '</small></div>' + freccia(quale + 1, '›', 'Settimana dopo') + '</div>' +
       '<div class="attrezzi"><button type="button" data-fai="annulla"' + (o.storia.length ? '' : ' disabled') + '>' + segno('M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3') + 'Annulla</button>' +
       '<button type="button" data-fai="riparti" aria-label="Svuota o riparti">' + segno('M4 7h16M10 11v6M14 11v6M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M9 7V4h6v3') + 'Svuota</button>' +
+      '<button type="button" data-pn="" aria-pressed="' + (o.pennello === '') + '" aria-label="Cancella le caselle che tocchi">' + segno('M19 20H8.5l-4.2-4.3a1 1 0 0 1 0-1.4l10-10a1 1 0 0 1 1.4 0l5 5a1 1 0 0 1 0 1.4L11.5 20M18 13.3 11.7 7') + 'Cancella</button>' +
       '<button type="button" data-pn="' + SCAMBIO + '" aria-pressed="' + scambia() + '" aria-label="Scambia due persone">' + segno('M7 4 3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7') + 'Scambia</button>' +
       '<button type="button" data-vista="' + (o.tabella ? 'giorno' : 'tabella') + '">' + (o.tabella ? segno('M4 6h16M4 12h16M4 18h16') + 'Per giorno' : segno('M4 5h16v14H4zM4 10h16M9.3 5v14M14.7 5v14') + 'Settimana') + '</button></div>';
     if (o.tabella) {
@@ -848,7 +850,7 @@ body.orario .barra .bt{min-height:50px}
         '<button type="button" class="interruttore" data-fai="tutta" aria-pressed="' + !!o.tutta + '">Stesso turno per tutta la settimana</button>' +
         '<div class="griglia">' + turni.map(function (c) { return '<button type="button" class="ora ' + tinta(c) + '" data-cella="' + c + '" aria-pressed="' + (c === adesso) + '">' + esc(casellaDetta(c)).replace(' · ', '<small>') + (c.indexOf('+') > 0 ? '</small>' : '') + '</button>'; }).join('') +
         assenzeDaScegliere().map(function (x) { return '<button type="button" class="ora assenza" data-cella="s:' + esc(x[0]) + '" aria-pressed="' + (adesso === 's:' + x[0]) + '">' + esc(x[1]) + '</button>'; }).join('') +
-        '<button type="button" class="ora piano" data-cella="">Lascia vuoto</button><button type="button" class="ora piano" data-fai="svuota-persona">Svuota settimana</button><button type="button" class="ora piano" data-fai="a-mano">Orario nuovo</button></div></div></div>';
+        '<button type="button" class="ora piano" data-cella="">Cancella il turno</button><button type="button" class="ora piano" data-fai="svuota-persona">Svuota settimana</button><button type="button" class="ora piano" data-fai="a-mano">Orario nuovo</button></div></div></div>';
     }
     pagina.innerHTML = html;
   }
