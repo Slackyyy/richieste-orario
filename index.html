@@ -158,12 +158,6 @@ p{margin:0 0 12px}
 .installa{display:flex;align-items:center;gap:12px;background:var(--inchiostro);color:#fff;border-radius:14px;padding:14px;margin-bottom:16px;font-size:14px}
 .installa b{display:block;font:600 18px/1.15 Barlow,system-ui,sans-serif;margin-bottom:2px}
 .installa button{flex:0 0 auto;min-height:44px;border:0;border-radius:10px;background:#fff;color:var(--inchiostro);font:600 17px/1 Barlow,system-ui,sans-serif;padding:0 16px}
-.carica{display:flex;align-items:center;justify-content:center;min-height:120px;border:2px dashed var(--tenue);border-radius:14px;background:var(--carta);font:600 20px/1.2 Barlow,system-ui,sans-serif;text-align:center;padding:16px;cursor:pointer}
-.carica:focus-within{outline:3px solid var(--rosso);outline-offset:2px}
-.carica input{position:absolute;opacity:0;width:1px;height:1px}
-.scatto{display:block;max-width:100%;max-height:44vh;margin:0 auto 10px;border-radius:14px;box-shadow:var(--ombra)}
-.carica.piccola{min-height:54px;font-size:18px}
-.due-foto{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 /* L'orario del reparto. */
 .tre{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .tre button{min-height:58px;padding:6px 4px;background:var(--carta);border:2px solid transparent;border-radius:12px;box-shadow:var(--ombra);font:600 17px/1.1 Barlow,system-ui,sans-serif}
@@ -340,8 +334,7 @@ body.orario .barra .bt{min-height:50px}
 
   var d = null;       // quello che lo script dice del negozio e di chi sei
   var r = null;       // la richiesta che stai compilando
-  var passo = 0;      // 0 casa, 1 cosa, 2 quando, 3 perché, 4 inviata, 5 foto dell'orario, 6 foto inviata
-  var f = null;       // la foto che un caporeparto sta mandando
+  var passo = 0;      // 0 casa, 1 cosa, 2 quando, 3 perché, 4 inviata
   var pb = null;      // l'orario che chi dirige sta pubblicando dal telefono (passo 11)
   var fe = null;      // il Piano ferie che chi dirige sta guardando (passo 10)
   var rc = null;      // le richieste del reparto che un caporeparto sta decidendo (passo 9)
@@ -449,7 +442,6 @@ body.orario .barra .bt{min-height:50px}
     html += d.aperto ? '<button type="button" class="bt intero" data-fai="nuova">Nuova richiesta</button>'
       : '<button type="button" class="bt intero" disabled>Nuova richiesta</button><p class="chiuso"><b>Al momento non si accettano richieste.</b> Quando riaprono, il pulsante torna attivo.</p>';
     if (d.reparto) html += '<button type="button" class="bt piano intero" data-fai="orario" style="margin-top:10px">Compila l’orario del reparto</button>';
-    if (d.foto) html += '<button type="button" class="bt piano intero" data-fai="foto" style="margin-top:10px">Manda la foto dell’orario</button>';
     if (d.daDecidere !== undefined) html += '<button type="button" class="bt piano intero" data-fai="richieste" style="margin-top:10px">Richieste del reparto' + (d.daDecidere ? '<span class="quante">' + d.daDecidere + '</span>' : '') + '</button>';
     // Le risposte arrivate: accanto alla richiesta mandata da questo telefono, o da sole se è partita da un altro.
     var risposte = (d.esiti || []).slice(), carte = e.map(function (x, n) {
@@ -528,7 +520,7 @@ body.orario .barra .bt{min-height:50px}
       '<p class="tenue" style="margin-top:16px">La valuta il tuo caporeparto o il direttore: la risposta la trovi qui nell’app, in «Le tue richieste». Vale solo quando la vedi nell’orario pubblicato.</p>';
   }
 
-  // ---------- la foto dell'orario (solo i capireparto) ----------
+  // ---------- le settimane fra cui scegliere ----------
   function settimane() {
     var o = new Date(), lunedi = new Date(o.getFullYear(), o.getMonth(), o.getDate() - ((o.getDay() + 6) % 7));
     return [['Questa settimana', 0], ['La prossima', 7], ['Fra due settimane', 14]].map(function (s) {
@@ -536,53 +528,6 @@ body.orario .barra .bt{min-height:50px}
       return { t: iso(da), nome: s[0], giorni: 'dal ' + da.getDate() + (da.getMonth() !== a.getMonth() ? ' ' + da.toLocaleDateString('it-IT', { month: 'long' }) : '') + ' al ' + a.getDate() + ' ' + a.toLocaleDateString('it-IT', { month: 'long' }) };
     });
   }
-  function passoFoto() {
-    pagina.innerHTML = '<h1>Foto dell’orario</h1><p class="tenue">Fotografa il foglio dritto e con buona luce. Il direttore la trova in InGrid, accanto alla griglia del tuo reparto.</p>' +
-      '<h2>Per quale settimana</h2><div class="scelte">' + settimane().map(function (s) {
-        return '<button type="button" class="scelta" data-settimana="' + s.t + '" aria-pressed="' + (f.settimana === s.t) + '"><span>' + s.nome + '<small style="display:block;color:var(--tenue);font-size:14px">' + s.giorni + '</small></span></button>';
-      }).join('') + '</div><h2>La foto</h2>' + (f.url ? '<img class="scatto" src="' + f.url + '" alt="La foto scelta">' : '') +
-      '<div class="due-foto"><label class="carica' + (f.url ? ' piccola' : '') + '"><input type="file" accept="image/*" capture="environment" id="scatto">' + (f.url ? 'Scatta di nuovo' : 'Scatta la foto') + '</label>' +
-      '<label class="carica' + (f.url ? ' piccola' : '') + '"><input type="file" accept="image/*" id="galleria">' + (f.url ? 'Scegline un’altra' : 'Scegli dalla galleria') + '</label></div>';
-    ['scatto', 'galleria'].forEach(function (quale) {
-      document.getElementById(quale).addEventListener('change', function (e) { if (e.target.files && e.target.files[0]) rimpicciolisci(e.target.files[0]); });
-    });
-  }
-  // La foto si rimpicciolisce sul telefono: parte in fretta anche con poca rete e resta leggibile.
-  function rimpicciolisci(file) {
-    var indirizzo = URL.createObjectURL(file), immagine = new Image();
-    immagine.onload = function () {
-      var prove = [[2000, .82], [1700, .72], [1400, .62]], dati = '';
-      for (var n = 0; n < prove.length; n++) {
-        var scala = Math.min(1, prove[n][0] / Math.max(immagine.naturalWidth, immagine.naturalHeight));
-        var tela = document.createElement('canvas');
-        tela.width = Math.round(immagine.naturalWidth * scala); tela.height = Math.round(immagine.naturalHeight * scala);
-        tela.getContext('2d').drawImage(immagine, 0, 0, tela.width, tela.height);
-        dati = tela.toDataURL('image/jpeg', prove[n][1]);
-        if (dati.length < 2000000) break;
-      }
-      URL.revokeObjectURL(indirizzo);
-      f.url = dati; f.dati = dati.slice(dati.indexOf(',') + 1);
-      ridisegna();
-    };
-    immagine.onerror = function () { URL.revokeObjectURL(indirizzo); pulsanti('Non riesco a leggere questa foto. Provane un’altra.'); };
-    immagine.src = indirizzo;
-  }
-  function inviaFoto() {
-    var bottone = barra.querySelector('[data-fai=avanti]');
-    bottone.disabled = true; bottone.textContent = 'Invio…';
-    chiama('foto', { settimana: f.settimana, dati: f.dati }).then(function (x) {
-      if (x.fuori) return fuori(x.errore);
-      if (!x.ok) throw new Error(x.errore || 'Non riuscito. Riprova.');
-      var ora = new Date(), scelta = settimane().filter(function (s) { return s.t === f.settimana; })[0];
-      var ultima = { cosa: 'Foto dell’orario', quando: scelta ? scelta.nome + ', ' + scelta.giorni : '', inviata: ora.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) + ' alle ' + ora.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) };
-      ricordaPassata(ultima, domenicaDi(f.settimana));
-      passo = 6;
-      pagina.innerHTML = '<h1>Foto inviata</h1>' + biglietto([['Cosa', ultima.cosa], ['Quando', ultima.quando]], 'nuovo', d.nome, 'Mandata da') +
-        '<p class="tenue" style="margin-top:16px">Se l’orario è su più fogli, manda una foto per foglio.</p>';
-      pulsanti(); window.scrollTo(0, 0);
-    }).catch(function (x) { pulsanti(x.message); });
-  }
-
   // ---------- l'orario del reparto, compilato dal caporeparto ----------
   var GIORNI = ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica'];
   function oraCorta(t) { var p = t.split(':'); return Number(p[0]) + (p[1] === '00' ? '' : ':' + p[1]); }
@@ -1253,7 +1198,6 @@ body.orario .barra .bt{min-height:50px}
       return (k === 'fine' || k === 'inizio') && !r.ora ? 'Scegli l’ora' : k === 'cambio' && !r.collega ? 'Scegli il collega' : !r.giorno ? 'Scegli il giorno' : r.piu && k !== 'cambio' && !r.fino ? 'Scegli fino a che giorno' : '';
     }
     if (passo === 3) return !r.motivo ? 'Scegli il motivo' : altro() && !r.nota.trim() ? 'Scrivi il motivo' : '';
-    if (passo === 5) return f.dati ? '' : 'Scegli la foto';
     return '';
   }
   function pulsanti(errore) {
@@ -1274,12 +1218,6 @@ body.orario .barra .bt{min-height:50px}
         pennelli() + '<div><button type="button" class="bt piano" data-fai="casa">Esci</button><button type="button" class="bt" data-fai="avanti">' + (d.direzione ? 'Salva in InGrid' : 'Manda al direttore') + '</button></div>';
       return;
     }
-    if (passo === 6) { barra.innerHTML = '<div><button type="button" class="bt piano" data-fai="casa">Fine</button><button type="button" class="bt" data-fai="foto">Un’altra foto</button></div>'; return; }
-    if (passo === 5) {
-      barra.innerHTML = (errore ? '<p role="alert">' + esc(errore) + '</p>' : '') + '<div><button type="button" class="bt piano" data-fai="casa">Annulla</button>' +
-        '<button type="button" class="bt" data-fai="avanti"' + (manca() ? ' disabled' : '') + '>Invia la foto</button></div>';
-      return;
-    }
     if (passo === 3 && r.prima) {
       barra.innerHTML = (errore ? '<p role="alert">' + esc(errore) + '</p>' : '') + '<p class="gia">Per ' + (r.fino && r.piu ? 'questi giorni' : 'questo giorno') + ' hai già chiesto: <b>' + r.prima.map(function (x) { return esc(x.cosa); }).join('</b> e <b>') + '</b>. Vuoi aggiungere questa o metterla al suo posto?</p>' +
         '<div><button type="button" class="bt piano" data-fai="aggiungi">Aggiungi</button><button type="button" class="bt" data-fai="alposto">Al suo posto</button></div><button type="button" class="collegamento-info" data-fai="indietro">Indietro</button>';
@@ -1292,7 +1230,7 @@ body.orario .barra .bt{min-height:50px}
     passi.hidden = passo < 1 || passo > 3;
     document.body.classList.toggle('orario', passo === 7);
     Array.prototype.forEach.call(passi.children, function (i, n) { i.className = n < passo ? 'fatto' : ''; });
-    (passo === 11 ? passoPubblica : passo === 10 ? passoFerie : passo === 9 ? passoRichieste : passo === 7 ? passoOrario : passo === 5 ? passoFoto : [casa, passoCosa, passoQuando, passoPerche][passo])();
+    (passo === 11 ? passoPubblica : passo === 10 ? passoFerie : passo === 9 ? passoRichieste : passo === 7 ? passoOrario : [casa, passoCosa, passoQuando, passoPerche][passo])();
     pulsanti();
   }
   function vai(n) { passo = n; if (r) r.prima = null; disegna(); window.scrollTo(0, 0); }
@@ -1473,9 +1411,6 @@ body.orario .barra .bt{min-height:50px}
     if (q.fai === 'installa') { if (chiedeInstallazione) { chiedeInstallazione.prompt(); chiedeInstallazione = null; disegna(); } return; }
     if (q.fai === 'nuova') { r = { s: null, ora: '', collega: 0, collegaNome: '', giorno: '', piu: false, fino: '', motivo: '', nota: '' }; return vai(1); }
     if (q.fai === 'casa') return vai(0);
-    if (q.fai === 'foto') { f = { settimana: (f && f.settimana) || settimane()[1].t, dati: '', url: '' }; return vai(5); }
-    if (q.settimana) { f.settimana = q.settimana; return ridisegna(); }
-    if (q.fai === 'avanti' && passo === 5) { if (!manca()) inviaFoto(); return; }
     if (q.fai === 'aggiungi') return invia(false);
     if (q.fai === 'alposto') return invia(true);
     if (q.fai === 'indietro') return vai(passo - 1);
