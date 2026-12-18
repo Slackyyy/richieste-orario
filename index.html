@@ -66,6 +66,12 @@ p{margin:0 0 12px}
 @media (prefers-reduced-motion:no-preference){.timbro.nuovo{animation:timbra .45s cubic-bezier(.2,1.6,.4,1) both}}
 @keyframes timbra{from{transform:rotate(-8deg) scale(2.2);opacity:0}to{transform:rotate(-8deg) scale(1);opacity:1}}
 .pila{display:grid;gap:10px}
+.timbro.no{border-color:var(--rosso);color:var(--rosso)}
+.timbro.attesa{border-color:var(--tenue);color:var(--tenue)}
+.quante{display:inline-block;min-width:24px;margin-left:10px;padding:2px 7px;border-radius:12px;background:var(--rosso);color:#fff;font-size:15px;vertical-align:1px}
+.due-scelte{display:grid;grid-template-columns:1fr 1.3fr;gap:8px;margin:8px 0 14px}
+.due-scelte .bt{min-height:50px;font-size:18px}
+.bt.verde{background:var(--timbro)}
 .pila .biglietto{box-shadow:none;border:1px solid var(--riga)}
 .pila .voci{padding-top:10px}
 .pila .voce:first-child{padding-right:104px}
@@ -191,6 +197,11 @@ body.orario h1{font-size:24px;margin:2px 0 8px}
 .tc{display:block;width:100%;min-width:50px;min-height:50px;padding:2px 1px;border:0;border-radius:0;background:transparent;color:inherit;font:600 15px/1.12 Barlow,system-ui,sans-serif}
 .tc.mat{background:var(--mat);color:var(--mat-t)}.tc.pom{background:var(--pom);color:var(--pom-t)}.tc.spz{background:var(--spz);color:var(--spz-t)}
 .tc.fitta{font-size:12.5px}
+.tc{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.tc.scelta,.tc.sopra{outline:3px solid var(--rosso);outline-offset:-3px}
+.tc.presa{opacity:.45}
+.ombra-turno{position:fixed;left:0;top:0;z-index:60;pointer-events:none;min-width:58px;padding:8px 10px;border-radius:10px;background:var(--carta);color:var(--testo);font:600 16px/1.12 Barlow,system-ui,sans-serif;text-align:center;box-shadow:0 10px 26px -6px rgba(20,33,58,.55);outline:2px solid var(--rosso)}
+.ombra-turno.mat{background:var(--mat);color:var(--mat-t)}.ombra-turno.pom{background:var(--pom);color:var(--pom-t)}.ombra-turno.spz{background:var(--spz);color:var(--spz-t)}.ombra-turno.assenza{color:var(--timbro)}
 .tc.assenza{color:var(--timbro);font-size:13px}
 .tc.niente::after{content:"";display:block;width:14px;height:2px;margin:0 auto;background:var(--riga);border-radius:1px}
 .tc:active,.tabella-turni th button:active,.tabella-turni .chi button:active{filter:brightness(.92)}
@@ -281,6 +292,7 @@ body.orario .barra .bt{min-height:50px}
   var r = null;       // la richiesta che stai compilando
   var passo = 0;      // 0 casa, 1 cosa, 2 quando, 3 perché, 4 inviata, 5 foto dell'orario, 6 foto inviata
   var f = null;       // la foto che un caporeparto sta mandando
+  var rc = null;      // le richieste del reparto che un caporeparto sta decidendo (passo 9)
   var o = null;       // l'orario del reparto che un caporeparto sta compilando (passo 7; 8 = inviato)
   var scelte = [];
 
@@ -318,12 +330,23 @@ body.orario .barra .bt{min-height:50px}
   }
   function biglietto(voci, timbro, nome, di) {
     return '<section class="biglietto">' + (nome ? '<div class="biglietto-testa"><span>' + (di || 'Richiesta di') + '</span><b>' + esc(nome) + '</b></div><div class="strappo"></div>' : '') +
-      (timbro ? '<span class="timbro' + (timbro === 'nuovo' ? ' nuovo' : '') + '">Inviata</span>' : '') +
+      (timbro ? '<span class="timbro' + (timbro === 'nuovo' ? ' nuovo' : RISPOSTE[timbro] ? ' ' + timbro : '') + '">' + (RISPOSTE[timbro] || 'Inviata') + '</span>' : '') +
       '<dl class="voci">' + voci.map(function (v) {
         var dentro = '<dt>' + v[0] + '</dt><dd>' + (v[1] ? esc(v[1]) : esc(v[3] || 'da scegliere')) + (v[1] && v[4] ? '<small>' + esc(v[4]) + '</small>' : '') + '</dd>';
         return v[2] && v[1] ? '<button type="button" class="voce" data-vai="' + v[2] + '">' + dentro + '</button>' : '<div class="voce' + (v[1] ? '' : ' vuota') + '">' + dentro + '</div>';
       }).join('') + '</dl></section>';
   }
+  // La risposta a una richiesta: la dà il caporeparto dal telefono o il direttore da InGrid.
+  var RISPOSTE = { si: 'Accettata', no: 'Non accettata', parte: 'In parte' };
+  function minutiOra(t) { var p = String(t || '').split(':'); return p.length === 2 ? p[0] * 60 + Number(p[1]) : -1; }
+  function esitoDi(x, liberi) {
+    for (var n = 0; n < liberi.length; n++) {
+      var e = liberi[n];
+      if (e && e.k === x.k && e.g === x.g && minutiOra(e.o) === minutiOra(x.o)) { liberi[n] = null; return e.esito; }
+    }
+    return '';
+  }
+  function periodo(g, f) { return f && f !== g ? 'Da ' + giornoBello(g) + ' a ' + giornoBello(f) : giornoBello(g).replace(/^./, function (c) { return c.toUpperCase(); }); }
   function bigliettoInCorso() {
     return biglietto([['Cosa', cosaDetta(r), 1], ['Quando', quandoDetto(r), 2], ['Perché', r.motivo, 3, 'da scegliere', r.nota]], '', d.nome);
   }
@@ -373,10 +396,14 @@ body.orario .barra .bt{min-height:50px}
       : '<button type="button" class="bt intero" disabled>Nuova richiesta</button><p class="chiuso"><b>Al momento non si accettano richieste.</b> Quando riaprono, il pulsante torna attivo.</p>';
     if (d.reparto) html += '<button type="button" class="bt piano intero" data-fai="orario" style="margin-top:10px">Compila l’orario del reparto</button>';
     if (d.foto) html += '<button type="button" class="bt piano intero" data-fai="foto" style="margin-top:10px">Manda la foto dell’orario</button>';
-    html += '<h2>Le tue richieste<small>' + (e.length ? 'La risposta del direttore ti arriva su WhatsApp. Una richiesta vale solo quando la vedi nell’orario pubblicato. Passato il giorno, da qui spariscono da sole.' : 'Qui trovi quelle che mandi da questo telefono.') + '</small></h2>';
-    if (e.length) html += '<div class="pila">' + e.map(function (x, n) {
-      return '<div class="passata">' + biglietto([['Cosa', x.cosa], ['Quando', x.quando], ['Inviata', x.inviata]], 'vecchio') + '<button type="button" class="togli" data-togli="' + n + '" aria-label="Togli dall’elenco">Togli</button></div>';
-    }).join('') + '</div>';
+    if (d.daDecidere !== undefined) html += '<button type="button" class="bt piano intero" data-fai="richieste" style="margin-top:10px">Richieste del reparto' + (d.daDecidere ? '<span class="quante">' + d.daDecidere + '</span>' : '') + '</button>';
+    // Le risposte arrivate: accanto alla richiesta mandata da questo telefono, o da sole se è partita da un altro.
+    var risposte = (d.esiti || []).slice(), carte = e.map(function (x, n) {
+      return '<div class="passata">' + biglietto([['Cosa', x.cosa], ['Quando', x.quando], ['Inviata', x.inviata]], (x.k && esitoDi(x, risposte)) || 'vecchio') + '<button type="button" class="togli" data-togli="' + n + '" aria-label="Togli dall’elenco">Togli</button></div>';
+    });
+    risposte.forEach(function (x) { if (x) carte.push('<div class="passata">' + biglietto([['Cosa', x.cosa], ['Quando', periodo(x.g, x.f)]], x.esito) + '</div>'); });
+    html += '<h2>Le tue richieste<small>' + (carte.length ? 'La risposta la leggi qui, sul timbro: «Inviata» vuol dire che aspetta ancora. Una richiesta vale solo quando la vedi nell’orario pubblicato. Passato il giorno, da qui spariscono da sole.' : 'Qui trovi quelle che mandi da questo telefono.') + '</small></h2>';
+    if (carte.length) html += '<div class="pila">' + carte.join('') + '</div>';
     html += '<button type="button" class="collegamento-info" data-info="1">Informazioni sull’app</button>';
     pagina.innerHTML = html;
     barra.hidden = true;
@@ -444,7 +471,7 @@ body.orario .barra .bt{min-height:50px}
 
   function inviata(ultima) {
     pagina.innerHTML = '<h1>Richiesta inviata</h1>' + biglietto([['Cosa', ultima.cosa], ['Quando', ultima.quando], ['Perché', ultima.motivo]], 'nuovo', d.nome) +
-      '<p class="tenue" style="margin-top:16px">Il direttore la valuterà e ti risponde su WhatsApp. Vale solo quando la vedi nell’orario pubblicato.</p>';
+      '<p class="tenue" style="margin-top:16px">La valuta il tuo caporeparto o il direttore: la risposta la trovi qui nell’app, in «Le tue richieste». Vale solo quando la vedi nell’orario pubblicato.</p>';
   }
 
   // ---------- la foto dell'orario (solo i capireparto) ----------
@@ -528,7 +555,7 @@ body.orario .barra .bt{min-height:50px}
   // La settimana si apre piena: quello che avevi lasciato; altrimenti l'ultima settimana fatta,
   // con sopra quello che in InGrid c'è già per quella settimana (per esempio le ferie).
   function apriSettimana(t) {
-    o.settimana = t; o.conferma = false; o.storia = []; o.primo = null;
+    o.settimana = t; o.conferma = false; o.storia = []; o.primo = null; o.primaCasella = null;
     var bozza = null;
     try { bozza = JSON.parse(ricordo(chiaveBozza()) || 'null'); } catch (x) { /* si riparte */ }
     var base = o.rep.base || {}, gia = o.rep.settimane[t] || {};
@@ -576,8 +603,8 @@ body.orario .barra .bt{min-height:50px}
   var SCAMBIO = '@scambio';
   function scambia() { return o.pennello === SCAMBIO; }
   function aiuto() {
-    if (scambia()) return o.primo ? 'Ora tocca la seconda persona: si scambiano tutta la settimana.' : 'Tocca le due persone da scambiare: si scambiano tutta la settimana.';
-    if (!attivo()) return 'Scegli un turno qui sotto, poi tocca le caselle. Oppure tocca una casella.';
+    if (scambia()) return o.primo ? 'Ora tocca la seconda persona: si scambiano tutta la settimana.' : o.primaCasella ? 'Ora tocca la seconda casella: si scambiano.' : o.tabella ? 'Tocca due caselle per scambiarle, o due nomi per scambiare tutta la settimana.' : 'Tocca le due persone da scambiare: si scambiano tutta la settimana.';
+    if (!attivo()) return o.tabella ? 'Tocca una casella per cambiarla. Tienila premuta e trascinala su un’altra per copiarla.' : 'Scegli un turno qui sotto, poi tocca le caselle. Oppure tocca una casella.';
     return '«' + esc(casellaDetta(o.pennello) || 'vuoto') + '»: tocca le caselle.' + (o.tabella ? ' Un nome = tutta la sua settimana, un giorno = tutti.' : '');
   }
   // La malattia non la segna il caporeparto: la mette la direzione in InGrid.
@@ -621,6 +648,7 @@ body.orario .barra .bt{min-height:50px}
         o.rep.persone.map(function (p) {
           return '<tr' + (o.primo === p[0] ? ' class="primo"' : '') + '><td class="chi"><button type="button" data-riga="' + p[0] + '">' + esc(p[1]) + conto(p) + '</button></td>' + o.turni[p[0]].map(function (c, k) {
             var detta = casellaDetta(c), classe = !c ? 'niente' : c.indexOf('s:') === 0 ? 'assenza' : tinta(c) + (c.indexOf('+') > 0 && detta.length > 13 ? ' fitta' : '');
+            if (o.primaCasella === p[0] + ':' + k) classe += ' scelta';
             return '<td><button type="button" class="tc ' + classe + '" data-tc="' + p[0] + ':' + k + '" aria-label="' + esc(p[1] + ', ' + GIORNI[k] + ': ' + (detta || 'da mettere')) + '">' + nellaCasella(c) + '</button></td>';
           }).join('') + '</tr>';
         }).join('') + '</tbody><tfoot><tr><td class="chi">Al lavoro</td>' + GIORNI.map(function (g, k) {
@@ -682,7 +710,21 @@ body.orario .barra .bt{min-height:50px}
   // Tocco veloce: il turno scelto va dritto nella casella toccata.
   function pennella(chi, g) { tieni(); o.turni[chi][g] = o.pennello; salvaBozza(); ridisegna(); }
   // Scambio: la prima persona toccata resta segnata, la seconda fa lo scambio di tutta la settimana.
+  // Anche due caselle sole: la prima resta segnata, la seconda fa lo scambio.
+  function scegliCasellaPerScambio(tc) {
+    o.primo = null;
+    if (!o.primaCasella) o.primaCasella = tc;
+    else if (o.primaCasella === tc) o.primaCasella = null;
+    else {
+      tieni();
+      var a = o.primaCasella.split(':'), b = tc.split(':'), v = o.turni[a[0]][a[1]];
+      o.turni[a[0]][a[1]] = o.turni[b[0]][b[1]]; o.turni[b[0]][b[1]] = v;
+      o.primaCasella = null; o.pennello = null; salvaBozza();
+    }
+    ridisegna();
+  }
   function scegliPerScambio(chi) {
+    o.primaCasella = null;
     if (o.primo === null || o.primo === undefined) o.primo = chi;
     else if (o.primo === chi) o.primo = null;
     else { tieni(); var a = o.turni[o.primo]; o.turni[o.primo] = o.turni[chi]; o.turni[chi] = a; o.primo = null; o.pennello = null; salvaBozza(); }
@@ -706,6 +748,36 @@ body.orario .barra .bt{min-height:50px}
       pulsanti(); window.scrollTo(0, 0);
     }).catch(function (x) { pulsanti(x.message); });
   }
+  // ---------- le richieste del reparto, per il caporeparto ----------
+  function passoRichieste() {
+    var html = '<h1>Richieste ' + esc(rc.reparto || 'del reparto') + '</h1>' + (rc.errore ? '<p class="segnale" role="alert">' + esc(rc.errore) + '</p>' : '');
+    if (!rc.lista) html += rc.errore ? '' : '<p class="vuoto tenue">Carico le richieste…</p>';
+    else if (!rc.lista.length) html += '<div class="vuoto"><b>Niente da decidere</b><p class="tenue">Quando un collega del reparto manda una richiesta, la trovi qui.</p></div>';
+    else html += '<p class="tenue" style="margin-bottom:14px">Decidi tu per il reparto. Chi ha chiesto legge la risposta nella sua app; il direttore la trova in InGrid.</p>' + rc.lista.map(function (x) {
+      var scelta = rc.scelta && rc.scelta.rif === x.rif ? rc.scelta.esito : '';
+      return biglietto([['Cosa', x.cosa], ['Quando', periodo(x.g, x.f)]].concat(x.nota ? [['Perché', x.nota]] : []), '', x.nome) + '<div class="due-scelte">' +
+        (scelta ? '<button type="button" class="bt piano" data-rd="">Indietro</button><button type="button" class="bt' + (scelta === 'si' ? ' verde' : '') + '" data-rd-ok="1">' + (scelta === 'si' ? 'Sì, accetta' : 'Sì, non accettare') + '</button>'
+          : '<button type="button" class="bt piano" data-rd="no" data-rif="' + esc(x.rif) + '">Non accettare</button><button type="button" class="bt verde" data-rd="si" data-rif="' + esc(x.rif) + '">Accetta</button>') + '</div>';
+    }).join('');
+    pagina.innerHTML = html;
+  }
+  function arrivate(x) {
+    if (x.fuori) return fuori(x.errore);
+    if (x.richieste) { rc.lista = x.richieste; d.daDecidere = x.richieste.length; }
+    if (x.reparto) rc.reparto = x.reparto;
+    rc.errore = x.ok ? '' : (x.errore || 'Non riuscito. Riprova.'); rc.scelta = null;
+    if (passo === 9) ridisegna();
+  }
+  function apriRichieste() {
+    rc = { lista: null, reparto: d.reparto, scelta: null, errore: '' };
+    vai(9);
+    chiama('richieste-apri').then(arrivate).catch(function (x) { rc.errore = x.message; if (passo === 9) ridisegna(); });
+  }
+  function decidi(bottone) {
+    bottone.disabled = true; bottone.textContent = 'Invio…';
+    chiama('richieste-decidi', { rif: rc.scelta.rif, esito: rc.scelta.esito }).then(arrivate).catch(function (x) { rc.errore = x.message; rc.scelta = null; if (passo === 9) ridisegna(); });
+  }
+
   function apriOrario(bottone, reparto) {
     bottone.disabled = true;
     chiama('orario-apri', { reparto: reparto || 0 }).then(function (x) {
@@ -734,6 +806,7 @@ body.orario .barra .bt{min-height:50px}
   function pulsanti(errore) {
     if (passo === 0) { barra.hidden = true; return; }
     barra.hidden = false;
+    if (passo === 9) { barra.innerHTML = '<div><button type="button" class="bt piano intero" data-fai="casa">Indietro</button></div>'; return; }
     if (passo === 4) { barra.innerHTML = '<div><button type="button" class="bt piano" data-fai="casa">Fine</button><button type="button" class="bt" data-fai="nuova">Un’altra richiesta</button></div>'; return; }
     if (passo === 8) { barra.innerHTML = '<div><button type="button" class="bt piano" data-fai="casa">Fine</button><button type="button" class="bt" data-fai="riapri-orario">Correggi</button></div>'; return; }
     if (passo === 7) {
@@ -760,7 +833,7 @@ body.orario .barra .bt{min-height:50px}
     passi.hidden = passo < 1 || passo > 3;
     document.body.classList.toggle('orario', passo === 7);
     Array.prototype.forEach.call(passi.children, function (i, n) { i.className = n < passo ? 'fatto' : ''; });
-    (passo === 7 ? passoOrario : passo === 5 ? passoFoto : [casa, passoCosa, passoQuando, passoPerche][passo])();
+    (passo === 9 ? passoRichieste : passo === 7 ? passoOrario : passo === 5 ? passoFoto : [casa, passoCosa, passoQuando, passoPerche][passo])();
     pulsanti();
   }
   function vai(n) { passo = n; if (r) r.prima = null; disegna(); window.scrollTo(0, 0); }
@@ -788,7 +861,69 @@ body.orario .barra .bt{min-height:50px}
     }).catch(function (x) { pulsanti(x.message); });
   }
 
+  // Copia veloce: si tiene premuta una casella con un turno e la si trascina su un'altra.
+  var presa = null, saltaTocco = 0;
+  function lasciaPresa() {
+    if (!presa) return;
+    clearTimeout(presa.timer);
+    if (presa.ombra) presa.ombra.parentNode.removeChild(presa.ombra);
+    Array.prototype.forEach.call(document.querySelectorAll('.tc.presa,.tc.sopra'), function (c) { c.classList.remove('presa', 'sopra'); });
+    presa = null;
+  }
+  function muoviOmbra(x, y) { presa.ombra.style.transform = 'translate(' + (x - 30) + 'px,' + (y - 70) + 'px)'; }
+  function iniziaPresa(e) {
+    if (passo !== 7 || !o || !o.tabella || attivo() || o.foglio || o.aMano || o.riparti || o.persona || o.togli) return;
+    var p = e.touches ? e.touches[0] : e, c = e.target.closest ? e.target.closest('[data-tc]') : null;
+    if (!c || (e.touches && e.touches.length > 1)) return lasciaPresa();
+    var dove = c.dataset.tc.split(':'), valore = o.turni[dove[0]][dove[1]];
+    lasciaPresa();
+    if (!valore) return;
+    presa = { da: c.dataset.tc, valore: valore, x: p.clientX, y: p.clientY, attiva: false, sopra: null };
+    presa.timer = setTimeout(function () {
+      if (!presa) return;
+      presa.attiva = true; c.classList.add('presa');
+      presa.ombra = document.createElement('div');
+      presa.ombra.className = 'ombra-turno ' + (valore.indexOf('s:') === 0 ? 'assenza' : tinta(valore));
+      presa.ombra.innerHTML = nellaCasella(valore);
+      document.body.appendChild(presa.ombra); muoviOmbra(presa.x, presa.y);
+      if (navigator.vibrate) { try { navigator.vibrate(12); } catch (x) { /* non importa */ } }
+    }, e.touches ? 320 : 200);
+  }
+  function muoviPresa(e) {
+    if (!presa) return;
+    var p = e.touches ? e.touches[0] : e;
+    // Si è mosso prima del tempo: stava scorrendo la pagina, non prendendo la casella.
+    if (!presa.attiva) { if (Math.abs(p.clientX - presa.x) > 9 || Math.abs(p.clientY - presa.y) > 9) lasciaPresa(); return; }
+    if (e.cancelable) e.preventDefault();
+    muoviOmbra(p.clientX, p.clientY);
+    var larga = document.querySelector('.larga');
+    if (larga) { if (p.clientX > window.innerWidth - 36) larga.scrollLeft += 14; else if (p.clientX < 112) larga.scrollLeft -= 14; }
+    if (p.clientY > barra.getBoundingClientRect().top - 30) window.scrollBy(0, 14); else if (p.clientY < 70) window.scrollBy(0, -14);
+    var sotto = document.elementFromPoint(p.clientX, p.clientY);
+    sotto = sotto && sotto.closest ? sotto.closest('[data-tc]') : null;
+    if (presa.sopra && presa.sopra !== sotto) presa.sopra.classList.remove('sopra');
+    presa.sopra = sotto && sotto.dataset.tc !== presa.da ? sotto : null;
+    if (presa.sopra) presa.sopra.classList.add('sopra');
+  }
+  function finePresa(e) {
+    if (!presa) return;
+    if (!presa.attiva) return lasciaPresa();
+    if (e.cancelable) e.preventDefault();
+    var su = presa.sopra ? presa.sopra.dataset.tc.split(':') : null, valore = presa.valore;
+    lasciaPresa(); saltaTocco = Date.now();
+    if (su) { tieni(); o.turni[su[0]][su[1]] = valore; salvaBozza(); ridisegna(); }
+  }
+  document.addEventListener('touchstart', iniziaPresa, { passive: true });
+  document.addEventListener('touchmove', muoviPresa, { passive: false });
+  document.addEventListener('touchend', finePresa, { passive: false });
+  document.addEventListener('touchcancel', lasciaPresa);
+  document.addEventListener('mousedown', function (e) { if (e.button === 0) iniziaPresa(e); });
+  document.addEventListener('mousemove', muoviPresa);
+  document.addEventListener('mouseup', finePresa);
+  document.addEventListener('contextmenu', function (e) { if (presa || (passo === 7 && e.target.closest && e.target.closest('.tabella-turni'))) e.preventDefault(); });
+
   document.addEventListener('click', function (e) {
+    if (Date.now() - saltaTocco < 450) return; // il dito si è appena alzato da una casella trascinata
     if (e.target.closest('[data-info]')) return informazioni(true);
     var togli = e.target.closest('[data-togli]');
     if (togli) { // solo dall'elenco sul telefono: al direttore la richiesta è già arrivata
@@ -802,13 +937,16 @@ body.orario .barra .bt{min-height:50px}
     var q = b.dataset;
     if (q.fai === 'orario') return apriOrario(b);
     if (q.rep) return apriOrario(b, Number(q.rep));
+    if (q.fai === 'richieste') return apriRichieste();
+    if (passo === 9 && q.rd !== undefined) { rc.scelta = q.rd ? { rif: q.rif, esito: q.rd } : null; return ridisegna(); }
+    if (passo === 9 && q.rdOk && rc.scelta) return decidi(b);
     if (q.fai === 'riapri-orario') return vai(7);
     if (passo === 7) {
       if (q.os) { apriSettimana(q.os); return ridisegna(); }
       if (q.og !== undefined) { o.giorno = Number(q.og); return ridisegna(); }
       if (q.vista) { o.tabella = q.vista === 'tabella'; ricordo('ingrid-vista-orario', q.vista); return ridisegna(); }
-      if (q.pn !== undefined) { o.pennello = o.pennello === q.pn ? null : q.pn; o.primo = null; return ridisegna(); }
-      if (q.fai === 'annulla') { if (o.storia.length) { o.turni = JSON.parse(o.storia.pop()); o.primo = null; salvaBozza(); } return ridisegna(); }
+      if (q.pn !== undefined) { o.pennello = o.pennello === q.pn ? null : q.pn; o.primo = null; o.primaCasella = null; return ridisegna(); }
+      if (q.fai === 'annulla') { if (o.storia.length) { o.turni = JSON.parse(o.storia.pop()); o.primo = null; o.primaCasella = null; salvaBozza(); } return ridisegna(); }
       if (q.fai === 'riparti') { o.riparti = true; return ridisegna(); }
       if (q.da) return ripartiDa(q.da);
       if (q.riga) {
@@ -828,7 +966,7 @@ body.orario .barra .bt{min-height:50px}
       if (q.fai === 'svuota-persona') { var via = o.persona || o.foglio; tieni(); o.turni[via] = ['', '', '', '', '', '', '']; o.persona = null; o.foglio = null; o.aMano = false; o.tutta = false; salvaBozza(); return ridisegna(); }
       if (q.fai === 'nuovo-turno') { o.foglio = null; o.aMano = { ore: [], mezza: false }; return ridisegna(); }
       if (q.chi) { if (scambia()) return scegliPerScambio(Number(q.chi)); if (attivo()) return pennella(Number(q.chi), o.giorno); o.foglio = Number(q.chi); o.aMano = false; o.tutta = false; return ridisegna(); }
-      if (q.tc) { var dove = q.tc.split(':'); if (scambia()) return scegliPerScambio(Number(dove[0])); if (attivo()) return pennella(Number(dove[0]), Number(dove[1])); o.giorno = Number(dove[1]); o.foglio = Number(dove[0]); o.aMano = false; o.tutta = false; return ridisegna(); }
+      if (q.tc) { var dove = q.tc.split(':'); if (scambia()) return scegliCasellaPerScambio(q.tc); if (attivo()) return pennella(Number(dove[0]), Number(dove[1])); o.giorno = Number(dove[1]); o.foglio = Number(dove[0]); o.aMano = false; o.tutta = false; return ridisegna(); }
       if (q.h) { o.aMano.ore.push(q.h); o.aMano.mezza = false; return ridisegna(); }
       if (q.fai === 'mezza') { o.aMano.mezza = !o.aMano.mezza; return ridisegna(); }
       if (q.fai === 'via-ultima') { o.aMano.ore.pop(); return ridisegna(); }
