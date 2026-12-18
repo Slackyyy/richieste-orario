@@ -335,6 +335,7 @@ body.orario .barra .bt{min-height:50px}
 
   var d = null;       // quello che lo script dice del negozio e di chi sei
   var r = null;       // la richiesta che stai compilando
+  var VERSIONE = '1.30'; // cambia insieme al NOME in sw.js
   var passo = 0;      // 0 casa, 1 cosa, 2 quando, 3 perché, 4 inviata
   var pb = null;      // l'orario che chi dirige sta pubblicando dal telefono (passo 11)
   var fe = null;      // il Piano ferie che chi dirige sta guardando (passo 10)
@@ -463,7 +464,7 @@ body.orario .barra .bt{min-height:50px}
     if (!apri) return;
     c = document.createElement('div'); c.id = 'info'; c.className = 'velo'; c.dataset.chiudiInfo = '1';
     c.innerHTML = '<div class="foglio info" role="dialog" aria-label="Informazioni sull’app"><img src="icon-192.png" alt="">' +
-      '<h3>InGrid Orario</h3><p>Ideata e sviluppata da<br><b>Antonio Buono</b></p>' +
+      '<h3>InGrid Orario</h3><p>Ideata e sviluppata da<br><b>Antonio Buono</b></p><p class="tenue">Versione ' + VERSIONE + '</p>' +
       '<button type="button" class="bt piano intero" data-chiudi-info="1">Chiudi</button></div>';
     document.body.appendChild(c);
   }
