@@ -1,6 +1,6 @@
 {
-  "name": "Richieste Orario",
-  "short_name": "Richieste Orario",
+  "name": "InGrid Orario",
+  "short_name": "InGrid Orario",
   "description": "Le richieste per l'orario di lavoro",
   "lang": "it",
   "start_url": "./",

@@ -1,4 +1,4 @@
-# Mette in linea la pagina di «Richieste Orario» a ogni modifica.
+# Mette in linea la pagina di «InGrid Orario» a ogni modifica.
 # Sta nel repository della pagina (.github/workflows/pagina.yml): ce lo copia strumenti/pagina-richieste.sh.
 name: Pagina
 on:
