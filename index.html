@@ -2,6 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>InGrid Orario</title>
 <meta name="theme-color" content="#14213a">
@@ -328,14 +329,20 @@ body.orario .barra .bt{min-height:50px}
   function chiama(azione, dati) {
     var corpo = Object.assign({ azione: azione, p: accesso.split('.')[0], t: accesso.split('.')[1] }, dati || {});
     // Testo semplice: così il telefono parla con lo script senza permessi speciali.
-    return fetch(SCRIPT, { method: 'POST', body: JSON.stringify(corpo), redirect: 'follow' })
-      .then(function (r) { return r.json(); })
-      .catch(function () { throw new Error('Non c’è collegamento a internet. Riprova tra poco.'); });
+    // Chi aspetta non resta bloccato: dopo 45 secondi si lascia perdere e si può riprovare.
+    var stop = window.AbortController ? new AbortController() : null, sveglia = stop ? setTimeout(function () { stop.abort(); }, 45000) : 0;
+    return fetch(SCRIPT, { method: 'POST', body: JSON.stringify(corpo), redirect: 'follow', signal: stop ? stop.signal : undefined })
+      .then(function (r) { clearTimeout(sveglia); return r.json().catch(function () { throw new Error('servizio'); }); },
+        function () { clearTimeout(sveglia); throw new Error(stop && stop.signal.aborted ? 'lento' : 'rete'); })
+      .catch(function (x) {
+        throw new Error(x.message === 'servizio' ? 'Il servizio non risponde adesso. Riprova tra qualche minuto.'
+          : x.message === 'lento' ? 'Ci sta mettendo troppo. Controlla la rete e riprova.' : 'Non c’è collegamento a internet. Riprova tra poco.');
+      });
   }
 
   var d = null;       // quello che lo script dice del negozio e di chi sei
   var r = null;       // la richiesta che stai compilando
-  var VERSIONE = '1.30'; // cambia insieme al NOME in sw.js
+  var VERSIONE = '1.31'; // cambia insieme al NOME in sw.js
   var passo = 0;      // 0 casa, 1 cosa, 2 quando, 3 perché, 4 inviata
   var pb = null;      // l'orario che chi dirige sta pubblicando dal telefono (passo 11)
   var fe = null;      // il Piano ferie che chi dirige sta guardando (passo 10)
@@ -649,7 +656,8 @@ body.orario .barra .bt{min-height:50px}
     try { bozza = JSON.parse(ricordo(chiaveBozza()) || 'null'); } catch (x) { /* si riparte */ }
     var base = o.rep.base || {}, gia = o.rep.settimane[t] || {};
     // La bozza vale finché in InGrid quella settimana non è cambiata: se dal PC l'hanno toccata, si riparte da lì.
-    if (bozza && bozza.t && bozza.g !== undefined) bozza = bozza.g === JSON.stringify(gia) ? bozza.t : null;
+    o.bozzaPersa = false;
+    if (bozza && bozza.t && bozza.g !== undefined) { o.bozzaPersa = bozza.g !== JSON.stringify(gia); bozza = o.bozzaPersa ? null : bozza.t; if (o.bozzaPersa) ricordo(chiaveBozza(), null); }
     // Una settimana già cominciata in InGrid (c'è almeno un turno con le ore) si apre com'è, senza riempire i vuoti.
     var cominciata = Object.keys(gia).some(function (k) { return gia[k].some(function (c) { return c && c.indexOf('s:') !== 0; }); });
     if (cominciata && !bozza) base = {};
@@ -660,7 +668,7 @@ body.orario .barra .bt{min-height:50px}
     });
   }
   // Prima di ogni cambio si tiene da parte com'era: «Annulla» torna indietro di un passo.
-  function tieni() { o.storia.push(JSON.stringify(o.turni)); if (o.storia.length > 40) o.storia.shift(); }
+  function tieni() { o.bozzaPersa = false; o.storia.push(JSON.stringify(o.turni)); if (o.storia.length > 40) o.storia.shift(); }
   // Riparte da un'altra settimana (o da vuoto), tenendo quello che in InGrid c'è già, per esempio le ferie.
   function ripartiDa(cosa) {
     tieni();
@@ -727,6 +735,7 @@ body.orario .barra .bt{min-height:50px}
     var freccia = function (k, segno, detto) { return '<button type="button" aria-label="' + detto + '"' + (tutte[k] ? ' data-os="' + tutte[k].t + '"' : ' disabled') + '>' + segno + '</button>'; };
     var html = '<h1>Orario ' + esc(o.rep.nome) + '</h1><div class="cambia-settimana">' + freccia(quale - 1, '‹', 'Settimana prima') +
       '<div><b>' + tutte[quale].nome + '</b><small>' + tutte[quale].giorni + '</small></div>' + freccia(quale + 1, '›', 'Settimana dopo') + '</div>' +
+      (o.bozzaPersa ? '<p class="segnale">In InGrid questa settimana è cambiata: quello che avevi cominciato su questo telefono non vale più. Riparti da qui.</p>' : '') +
       '<div class="attrezzi"><button type="button" data-fai="annulla"' + (o.storia.length ? '' : ' disabled') + '>' + segno('M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3') + 'Annulla</button>' +
       '<button type="button" data-fai="riparti" aria-label="Svuota o riparti">' + segno('M4 7h16M10 11v6M14 11v6M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12M9 7V4h6v3') + 'Svuota</button>' +
       '<button type="button" data-pn="" aria-pressed="' + (o.pennello === '') + '" aria-label="Cancella le caselle che tocchi">' + segno('M19 20H8.5l-4.2-4.3a1 1 0 0 1 0-1.4l10-10a1 1 0 0 1 1.4 0l5 5a1 1 0 0 1 0 1.4L11.5 20M18 13.3 11.7 7') + 'Cancella</button>' +
