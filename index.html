@@ -98,6 +98,7 @@ p{margin:0 0 12px}
 .cal-ferie tfoot td.troppi{color:#fff;background:var(--rosso)}
 .anteprima{display:block;width:100%;border-radius:10px;box-shadow:var(--ombra);background:#fff;margin:12px 0}
 .due-campi>div{min-width:0}
+.due-azioni{display:grid;gap:10px;margin:4px 0 6px}
 .due-campi .campo{min-width:0;padding-left:8px;padding-right:6px;font-size:16px}
 .timbro.no{border-color:var(--rosso);color:var(--rosso)}
 .timbro.attesa{border-color:var(--tenue);color:var(--tenue)}
@@ -424,12 +425,13 @@ body.orario .barra .bt{min-height:50px}
   }
   // La direzione: niente richieste, tutti i reparti da compilare.
   function casaDirezione() {
-    var html = riquadroInstalla() + '<h1>Orario dei reparti</h1><p class="tenue">Scegli il reparto. Trovi l’orario com’era in InGrid l’ultima volta che dal PC hai premuto «Continua dal telefono».</p>';
+    var html = riquadroInstalla() + '<h1>Direzione</h1>';
+    if (d.pubblica || d.ferie) html += '<div class="due-azioni">' + (d.pubblica ? '<button type="button" class="bt" data-fai="pubblica">Pubblica e manda l’orario</button>' : '') +
+      (d.ferie ? '<button type="button" class="bt piano" data-fai="ferie">Piano ferie</button>' : '') + '</div>';
+    html += '<h2>Orario dei reparti</h2><p class="tenue">Scegli il reparto da compilare. L’orario è quello di InGrid: si aggiorna da solo finché InGrid è aperto sul PC.</p>';
     html += d.reparti.length ? '<div class="turni" style="margin-top:14px">' + d.reparti.map(function (x) {
       return '<button type="button" class="riga-turno" data-rep="' + x.id + '"><span>' + esc(x.nome) + '</span><b class="niente">' + x.persone + (x.persone === 1 ? ' persona' : ' persone') + '</b></button>';
     }).join('') + '</div>' : '<p class="vuoto tenue">In InGrid non ci sono ancora reparti con dei dipendenti.</p>';
-    if (d.pubblica) html += '<button type="button" class="bt intero" data-fai="pubblica" style="margin-top:16px">Pubblica e manda l’orario</button>';
-    if (d.ferie) html += '<button type="button" class="bt piano intero" data-fai="ferie" style="margin-top:10px">Piano ferie</button>';
     html += '<button type="button" class="collegamento-info" data-info="1">Informazioni sull’app</button>';
     pagina.innerHTML = html;
     barra.hidden = true;
@@ -1076,7 +1078,7 @@ body.orario .barra .bt{min-height:50px}
         if (!gente.length) return;
         qualcuno = true;
         html += '<h2>' + esc(nomeReparto(rep)) + (fe.piano.lim[rep] > 0 ? '<small>' + (fe.piano.lim[rep] === 1 ? 'Al massimo un assente alla volta' : 'Al massimo ' + fe.piano.lim[rep] + ' assenti insieme') + '</small>' : '') + '</h2>' + gente.map(function (p) {
-          return '<div class="persona-ferie"><b>' + esc(p[1]) + '</b><small' + (p[4] > p[3] ? ' class="oltre"' : '') + '>' + p[4] + ' giorni di ferie su ' + p[3] + ' nel ' + fe.piano.anno + '</small><div class="periodi">' +
+          return '<div class="persona-ferie"><b>' + esc(p[1]) + '</b><small' + (p[4] > p[3] ? ' class="oltre"' : '') + '>' + p[4] + (p[4] === 1 ? ' giorno' : ' giorni') + ' di ferie su ' + p[3] + ' nel ' + fe.piano.anno + '</small><div class="periodi">' +
             lista.map(function (x, n) {
               if (x.chi !== p[0]) return '';
               return '<button type="button" class="periodo ' + x.tipo + (x.stato ? ' ' + x.stato : x.passato ? ' passato' : '') + '" data-fp="' + n + '"' + (x.stato ? ' disabled' : '') + '>' + trattoDetto(x.dal, x.al) +
