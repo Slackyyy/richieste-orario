@@ -348,7 +348,7 @@ body.orario .barra .bt{min-height:50px}
 
   var d = null;       // quello che lo script dice del negozio e di chi sei
   var r = null;       // la richiesta che stai compilando
-  var VERSIONE = '1.33'; // cambia insieme al NOME in sw.js
+  var VERSIONE = '1.34'; // cambia insieme al NOME in sw.js
   var passo = 0;      // 0 casa, 1 cosa, 2 quando, 3 perché, 4 inviata
   var pb = null;      // l'orario che chi dirige sta pubblicando dal telefono (passo 11)
   var fe = null;      // il Piano ferie che chi dirige sta guardando (passo 10)
@@ -476,18 +476,19 @@ body.orario .barra .bt{min-height:50px}
   function casa() {
     if (primaVolta()) return;
     if (d.direzione) return casaDirezione();
-    var e = passate();
-    var html = riquadroInstalla() + '<h1>Ciao ' + esc(d.nome.split(' ').slice(-1)[0]) + '</h1>' + (d.testo ? '<p class="segnale">' + esc(d.testo) + '</p>' : '') + riquadroCambi();
-    html += d.aperto ? '<button type="button" class="bt intero" data-fai="nuova">Nuova richiesta</button>'
+    var e = passate(), capo = !!d.reparto; // i capireparto non mandano richieste: compilano l'orario del reparto
+    var html = riquadroInstalla() + '<h1>Ciao ' + esc(d.nome.split(' ').slice(-1)[0]) + '</h1>' + (d.testo && !capo ? '<p class="segnale">' + esc(d.testo) + '</p>' : '') + riquadroCambi();
+    if (!capo) html += d.aperto ? '<button type="button" class="bt intero" data-fai="nuova">Nuova richiesta</button>'
       : '<button type="button" class="bt intero" disabled>Nuova richiesta</button><p class="chiuso"><b>Al momento non si accettano richieste.</b> Quando riaprono, il pulsante torna attivo.</p>';
-    if (d.reparto) html += '<button type="button" class="bt piano intero" data-fai="orario" style="margin-top:10px">Compila l’orario del reparto</button>';
+    if (capo) html += '<button type="button" class="bt intero" data-fai="orario">Compila l’orario del reparto</button>';
     if (d.daDecidere !== undefined) html += '<button type="button" class="bt piano intero" data-fai="richieste" style="margin-top:10px">Richieste del reparto' + (d.daDecidere ? '<span class="quante">' + d.daDecidere + '</span>' : '') + '</button>';
     // Le risposte arrivate: accanto alla richiesta mandata da questo telefono, o da sole se è partita da un altro.
     var risposte = (d.esiti || []).slice(), carte = e.map(function (x, n) {
       return '<div class="passata">' + biglietto([['Cosa', x.cosa], ['Quando', x.quando], ['Inviata', x.inviata]], (x.k && esitoDi(x, risposte)) || 'vecchio') + '<button type="button" class="togli" data-togli="' + n + '" aria-label="Togli dall’elenco">Togli</button></div>';
     });
     risposte.forEach(function (x) { if (x) carte.push('<div class="passata">' + biglietto([['Cosa', x.cosa], ['Quando', periodo(x.g, x.f)]], x.esito) + '</div>'); });
-    html += '<h2>Le tue richieste<small>' + (carte.length ? 'La risposta la leggi qui, sul timbro: «Inviata» vuol dire che aspetta ancora. Una richiesta vale solo quando la vedi nell’orario pubblicato. Passato il giorno, da qui spariscono da sole.' : 'Qui trovi quelle che mandi da questo telefono.') + '</small></h2>';
+    if (capo) { if (carte.length) html += '<h2>Quello che hai mandato<small>Gli orari mandati da questo telefono. Passata la settimana, da qui spariscono da soli.</small></h2>'; }
+    else html += '<h2>Le tue richieste<small>' + (carte.length ? 'La risposta la leggi qui, sul timbro: «Inviata» vuol dire che aspetta ancora. Una richiesta vale solo quando la vedi nell’orario pubblicato. Passato il giorno, da qui spariscono da sole.' : 'Qui trovi quelle che mandi da questo telefono.') + '</small></h2>';
     if (carte.length) html += '<div class="pila">' + carte.join('') + '</div>';
     html += '<button type="button" class="collegamento-info" data-info="1">Informazioni sull’app</button>';
     pagina.innerHTML = html;
@@ -1479,6 +1480,7 @@ body.orario .barra .bt{min-height:50px}
     }
     if (q.fai === 'senza-app') { ricordo('ingrid-senza-app', '1'); return disegna(); }
     if (q.fai === 'installa') { if (chiedeInstallazione) { chiedeInstallazione.prompt(); chiedeInstallazione = null; disegna(); } return; }
+    if (q.fai === 'nuova' && d.reparto) return;
     if (q.fai === 'nuova') { r = { s: null, ora: '', collega: 0, collegaNome: '', giorno: '', piu: false, fino: '', motivo: '', nota: '' }; return vai(1); }
     if (q.fai === 'casa') return vai(0);
     if (q.fai === 'cambi-visti') { ricordo('ingrid-cambi-visti', JSON.stringify(d.cambi || [])); return ridisegna(); }
