@@ -102,7 +102,7 @@ p{margin:0 0 12px}
 .due-azioni{display:grid;gap:10px;margin:4px 0 6px}
 .due-campi .campo{min-width:0;padding-left:8px;padding-right:6px;font-size:16px}
 .timbro.no{border-color:var(--rosso);color:var(--rosso)}
-.timbro.attesa{border-color:var(--tenue);color:var(--tenue)}
+.timbro.attesa,.timbro.gira{border-color:var(--tenue);color:var(--tenue)}
 .quante{display:inline-block;min-width:24px;margin-left:10px;padding:2px 7px;border-radius:12px;background:var(--rosso);color:#fff;font-size:15px;vertical-align:1px}
 .due-scelte{display:grid;grid-template-columns:1fr 1.3fr;gap:8px;margin:8px 0 14px}
 .due-scelte .bt{min-height:50px;font-size:18px}
@@ -367,7 +367,7 @@ body.orario .barra .bt{min-height:50px}
 
   var d = null;       // quello che lo script dice del negozio e di chi sei
   var r = null;       // la richiesta che stai compilando
-  var VERSIONE = '1.37'; // cambia insieme al NOME in sw.js
+  var VERSIONE = '1.38'; // cambia insieme al NOME in sw.js
   var passo = 0;      // 0 casa, 1 cosa, 2 quando, 3 perché, 4 inviata
   var pb = null;      // l'orario che chi dirige sta pubblicando dal telefono (passo 11)
   var fe = null;      // il Piano ferie che chi dirige sta guardando (passo 10)
@@ -417,7 +417,7 @@ body.orario .barra .bt{min-height:50px}
       }).join('') + '</dl></section>';
   }
   // La risposta a una richiesta: la dà il caporeparto dal telefono o il direttore da InGrid.
-  var RISPOSTE = { si: 'Accettata', no: 'Non accettata', parte: 'In parte' };
+  var RISPOSTE = { si: 'Accettata', no: 'Non accettata', parte: 'In parte', gira: 'Al direttore' }; // «gira»: le ferie che il caporeparto ha girato
   function minutiOra(t) { var p = String(t || '').split(':'); return p.length === 2 ? p[0] * 60 + Number(p[1]) : -1; }
   function esitoDi(x, liberi) {
     for (var n = 0; n < liberi.length; n++) {
@@ -597,6 +597,9 @@ body.orario .barra .bt{min-height:50px}
       html += '<h2>' + (r.due ? 'Primo periodo' : 'Da che giorno a che giorno') + '<small>Scegli il primo giorno, poi «1 settimana» o «2 settimane di fila», oppure metti tu l’ultimo giorno. Le ferie le decide la direzione.</small></h2>' + campi('', r.giorno, r.fino);
       html += r.due ? '<h2>Secondo periodo</h2>' + campi('2', r.giorno2 || '', r.fino2 || '') + '<button type="button" class="collegamento-info" data-fai="ferie-uno">Togli il secondo periodo</button>'
         : '<button type="button" class="interruttore" data-fai="ferie-due" aria-pressed="false">Aggiungi un secondo periodo, staccato dal primo</button>';
+      // Dove c'è un caporeparto le ferie passano da lui; chi vuole le manda dritte al direttore.
+      if (d.capoFerie) html += '<h2>A chi la mandi<small>' + (r.via === 'direzione' ? 'Va dritta al direttore, senza passare dal caporeparto.' : 'Il caporeparto la vede e la gira al direttore, che decide.') + '</small></h2><div class="due-campi">' +
+        '<button type="button" class="ora" data-fa="capo" aria-pressed="' + (r.via !== 'direzione') + '">Al caporeparto</button><button type="button" class="ora" data-fa="direzione" aria-pressed="' + (r.via === 'direzione') + '">Al direttore</button></div>';
       html += giaChiesto();
       pagina.innerHTML = html;
       ['', '2'].forEach(function (n) {
@@ -629,7 +632,7 @@ body.orario .barra .bt{min-height:50px}
   function inviata(ultima) {
     var ferie = ultima.k === 'ferie';
     pagina.innerHTML = '<h1>Richiesta inviata</h1>' + biglietto(ferie ? [['Cosa', ultima.cosa], ['Quando', ultima.quando]] : [['Cosa', ultima.cosa], ['Quando', ultima.quando], ['Perché', ultima.motivo]], 'nuovo', d.nome) +
-      '<p class="tenue" style="margin-top:16px">' + (ferie ? 'La valuta la direzione:' : 'La valuta il tuo caporeparto o il direttore:') + ' la risposta la trovi qui nell’app, in «Le tue richieste». Vale solo quando la vedi nell’orario pubblicato.</p>';
+      '<p class="tenue" style="margin-top:16px">' + (ferie ? (ultima.via === 'capo' ? 'La riceve il tuo caporeparto, che la gira al direttore. Decide il direttore:' : 'La valuta la direzione:') : 'La valuta il tuo caporeparto o il direttore:') + ' la risposta la trovi qui nell’app, in «Le tue richieste». Vale solo quando la vedi nell’orario pubblicato.</p>';
   }
 
   // ---------- le settimane fra cui scegliere ----------
@@ -1266,8 +1269,12 @@ body.orario .barra .bt{min-height:50px}
     var html = '<h1>Richieste ' + esc(rc.reparto || 'del reparto') + '</h1>' + (rc.errore ? '<p class="segnale" role="alert">' + esc(rc.errore) + '</p>' : '');
     if (!rc.lista) html += rc.errore ? '' : '<p class="vuoto tenue">Carico le richieste…</p>';
     else if (!rc.lista.length) html += '<div class="vuoto"><b>Niente da decidere</b><p class="tenue">Quando un collega del reparto manda una richiesta, la trovi qui.</p></div>';
-    else html += '<p class="tenue" style="margin-bottom:14px">Decidi tu per il reparto. Chi ha chiesto legge la risposta nella sua app; il direttore la trova in InGrid.</p>' + rc.lista.map(function (x) {
+    else html += '<p class="tenue" style="margin-bottom:14px">Decidi tu per il reparto. Chi ha chiesto legge la risposta nella sua app; il direttore la trova in InGrid.' + (rc.lista.some(function (x) { return x.k === 'ferie'; }) ? ' Le ferie le decide il direttore: tu gliele giri.' : '') + '</p>' + rc.lista.map(function (x) {
       var scelta = rc.scelta && rc.scelta.rif === x.rif ? rc.scelta.esito : '';
+      if (x.k === 'ferie') return biglietto([['Cosa', x.cosa], ['Quando', periodo(x.g, x.f)]], '', x.nome, 'Ferie chieste da') +
+        (scelta ? '<label class="etichetta-campo" for="nota-gira">Due parole per il direttore, se vuoi</label><input class="campo" id="nota-gira" type="text" maxlength="120" placeholder="Per esempio: per il reparto va bene" style="margin-bottom:10px">' +
+          '<div class="due-scelte"><button type="button" class="bt piano" data-rd="">Indietro</button><button type="button" class="bt" data-rd-ok="1">Sì, gira</button></div>'
+          : '<div class="due-scelte" style="grid-template-columns:1fr"><button type="button" class="bt" data-rd="gira" data-rif="' + esc(x.rif) + '">Gira al direttore</button></div>');
       return biglietto([['Cosa', x.cosa], ['Quando', periodo(x.g, x.f)]].concat(x.nota ? [['Perché', x.nota]] : []), '', x.nome) + '<div class="due-scelte">' +
         (scelta ? '<button type="button" class="bt piano" data-rd="">Indietro</button><button type="button" class="bt' + (scelta === 'si' ? ' verde' : '') + '" data-rd-ok="1">' + (scelta === 'si' ? 'Sì, accetta' : 'Sì, non accettare') + '</button>'
           : '<button type="button" class="bt piano" data-rd="no" data-rif="' + esc(x.rif) + '">Non accettare</button><button type="button" class="bt verde" data-rd="si" data-rif="' + esc(x.rif) + '">Accetta</button>') + '</div>';
@@ -1287,8 +1294,9 @@ body.orario .barra .bt{min-height:50px}
     chiama('richieste-apri').then(arrivate).catch(function (x) { rc.errore = x.message; if (passo === 9) ridisegna(); });
   }
   function decidi(bottone) {
+    var nota = document.getElementById('nota-gira');
     bottone.disabled = true; bottone.textContent = 'Invio…';
-    chiama('richieste-decidi', { rif: rc.scelta.rif, esito: rc.scelta.esito }).then(arrivate).catch(function (x) { rc.errore = x.message; rc.scelta = null; if (passo === 9) ridisegna(); });
+    chiama('richieste-decidi', { rif: rc.scelta.rif, esito: rc.scelta.esito, nota: nota ? nota.value : '' }).then(arrivate).catch(function (x) { rc.errore = x.message; rc.scelta = null; if (passo === 9) ridisegna(); });
   }
 
   // I reparti che il telefono ha già visto: la griglia si apre subito con quelli, senza aspettare
@@ -1385,14 +1393,14 @@ body.orario .barra .bt{min-height:50px}
   // Le ferie: uno o due periodi, ognuno parte come una richiesta sua.
   function inviaFerie() {
     var gia = passate(), ora = new Date(), quando = ora.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) + ' alle ' + ora.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-    var tutti = [[r.giorno, r.fino || r.giorno]].concat(r.due ? [[r.giorno2, r.fino2 || r.giorno2]] : []);
+    var tutti = [[r.giorno, r.fino || r.giorno]].concat(r.due ? [[r.giorno2, r.fino2 || r.giorno2]] : []), via = d.capoFerie && r.via !== 'direzione' ? 'capo' : 'direzione';
     var periodi = tutti.filter(function (p) { return !gia.some(function (x) { return x.k === 'ferie' && x.g === p[0] && (x.f || x.g) === p[1]; }); });
     if (!periodi.length) return pulsanti('Queste ferie le hai già chieste: le trovi nella schermata iniziale.');
     barra.innerHTML = '<div><button type="button" class="bt" disabled>Invio…</button></div>';
     var manda = function (n) {
       if (n >= periodi.length) return null;
       var p = periodi[n];
-      return chiama('chiedi', { cosa: 'ferie', testo: '', ora: '', collega: 0, giorno: p[0], fino: p[1] !== p[0] ? p[1] : '', motivo: '', nota: '', alposto: false }).then(function (x) {
+      return chiama('chiedi', { cosa: 'ferie', testo: '', ora: '', collega: 0, giorno: p[0], fino: p[1] !== p[0] ? p[1] : '', motivo: '', nota: '', alposto: false, via: via }).then(function (x) {
         if (x.fuori) { fuori(x.errore); throw new Error(''); }
         if (!x.ok) throw new Error((n ? 'Il primo periodo è partito, il secondo no. ' : '') + (x.errore || 'Non riuscito. Riprova.'));
         ricordaPassata({ cosa: 'Le ferie', quando: periodo(p[0], p[1]), motivo: '', inviata: quando, k: 'ferie', o: '', t: '', g: p[0], f: p[1] !== p[0] ? p[1] : '', c: 0 }, p[1]);
@@ -1401,7 +1409,7 @@ body.orario .barra .bt{min-height:50px}
     };
     manda(0).then(function () {
       passo = 4; passi.hidden = true;
-      inviata({ k: 'ferie', cosa: 'Le ferie', quando: tutti.map(function (p, n) { var s = periodo(p[0], p[1]); return n ? s.replace(/^./, function (c) { return c.toLowerCase(); }) : s; }).join(', e ') });
+      inviata({ k: 'ferie', via: via, cosa: 'Le ferie', quando: tutti.map(function (p, n) { var s = periodo(p[0], p[1]); return n ? s.replace(/^./, function (c) { return c.toLowerCase(); }) : s; }).join(', e ') });
       pulsanti(); window.scrollTo(0, 0);
     }).catch(function (x) { if (x.message) pulsanti(x.message); });
   }
@@ -1607,6 +1615,7 @@ body.orario .barra .bt{min-height:50px}
       r['fino' + quale] = iso(new Date(inizio.getFullYear(), inizio.getMonth(), inizio.getDate() + Number(q.sett) * 7 - 1));
       return ridisegna();
     }
+    if (q.fa) { r.via = q.fa; return ridisegna(); }
     if (q.fai === 'ferie-due') { r.due = true; return ridisegna(); }
     if (q.fai === 'ferie-uno') { r.due = false; r.giorno2 = ''; r.fino2 = ''; return ridisegna(); }
     if (q.giorno) { r.giorno = q.giorno; if (r.fino && r.fino < r.giorno) r.fino = ''; return ridisegna(); }
