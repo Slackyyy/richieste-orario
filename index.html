@@ -373,7 +373,7 @@ body.orario .barra .bt{min-height:50px}
 
   var d = null;       // quello che lo script dice del negozio e di chi sei
   var r = null;       // la richiesta che stai compilando
-  var VERSIONE = '1.41'; // cambia insieme al NOME in sw.js
+  var VERSIONE = '1.42'; // cambia insieme al NOME in sw.js
   var passo = 0;      // 0 casa, 1 cosa, 2 quando, 3 perché, 4 inviata
   var pb = null;      // l'orario che chi dirige sta pubblicando dal telefono (passo 11)
   var fe = null;      // il Piano ferie che chi dirige sta guardando (passo 10)
@@ -779,7 +779,7 @@ body.orario .barra .bt{min-height:50px}
     try { bozza = JSON.parse(ricordo(chiaveBozza()) || 'null'); } catch (x) { /* si riparte */ }
     var base = o.rep.base || {}, gia = o.rep.settimane[t] || {};
     // La bozza vale finché in InGrid quella settimana non è cambiata: se dal PC l'hanno toccata, si riparte da lì.
-    o.bozzaPersa = false; o.cambiataDalPC = false;
+    o.bozzaPersa = false; o.cambiataDalPC = 0; o.arrivateDalPC = 0;
     if (bozza && bozza.t && bozza.g !== undefined) { o.bozzaPersa = bozza.g !== JSON.stringify(gia); bozza = o.bozzaPersa ? null : bozza.t; if (o.bozzaPersa) ricordo(chiaveBozza(), null); }
     // Una settimana già cominciata in InGrid (c'è almeno un turno con le ore) si apre com'è, senza riempire i vuoti.
     var cominciata = Object.keys(gia).some(function (k) { return gia[k].some(function (c) { return c && c.indexOf('s:') !== 0; }); });
@@ -858,7 +858,8 @@ body.orario .barra .bt{min-height:50px}
     var freccia = function (k, segno, detto) { return '<button type="button" aria-label="' + detto + '"' + (tutte[k] ? ' data-os="' + tutte[k].t + '"' : ' disabled') + '>' + segno + '</button>'; };
     var html = '<h1>Orario ' + esc(o.rep.nome) + '</h1><div class="cambia-settimana">' + freccia(quale - 1, '‹', 'Settimana prima') +
       '<div><b>' + tutte[quale].nome + '</b><small>' + tutte[quale].giorni + '</small></div>' + freccia(quale + 1, '›', 'Settimana dopo') + '</div>' +
-      (o.cambiataDalPC ? '<p class="segnale">Dal PC questa settimana è stata cambiata mentre compilavi. Qui resta la tua versione.</p>' : '') +
+      (o.cambiataDalPC ? '<p class="segnale">' + (o.cambiataDalPC === 1 ? 'Una casella è stata cambiata' : o.cambiataDalPC + ' caselle sono state cambiate') + ' sia qui sia dal PC: qui resta la tua versione. Con «Salva in InGrid» vale la tua.</p>'
+        : o.arrivateDalPC ? '<p class="segnale">Aggiornato con le modifiche fatte dal PC.</p>' : '') +
       (o.bozzaPersa ? '<p class="segnale">In InGrid questa settimana è cambiata: quello che avevi cominciato su questo telefono non vale più. Riparti da qui.</p>' : '') +
       '<div class="attrezzi"><button type="button" data-fai="annulla"' + (o.storia.length ? '' : ' disabled') + '>' + segno('M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3') + 'Annulla</button>' +
       '<button type="button" data-fai="riparti" aria-label="Rifai la settimana da capo">' + segno('M4 12a8 8 0 1 0 2.6-5.9M4 4v5h5') + 'Da capo</button>' +
@@ -1690,12 +1691,22 @@ body.orario .barra .bt{min-height:50px}
       o.rep = x.reparto; tieniReparto(x.reparto, !d.direzione);
       if (!toccata) apriSettimana(o.settimana);
       else {
-        // Chi stava compilando tiene la sua versione; le persone seguono l'elenco di InGrid.
-        var nuovi = {};
-        o.rep.persone.forEach(function (q) { nuovi[q[0]] = o.turni[q[0]] || [0, 1, 2, 3, 4, 5, 6].map(function (g) { return (dopo[q[0]] || [])[g] || ''; }); });
-        if (Object.keys(nuovi).sort().join() !== Object.keys(o.turni).sort().join()) o.storia = []; // «Annulla» non può riportare un elenco di persone che non c'è più
+        // Telefono e PC restano uguali: le caselle cambiate dal PC arrivano qui da sole. Solo dove
+        // la stessa casella l'hai cambiata anche tu e non l'hai ancora salvata resta la tua, e si dice.
+        var nuovi = {}, contese = 0, arrivate = 0;
+        o.rep.persone.forEach(function (q) {
+          var mia = o.turni[q[0]], a = prima[q[0]] || [], b = dopo[q[0]] || [];
+          nuovi[q[0]] = [0, 1, 2, 3, 4, 5, 6].map(function (g) {
+            var pa = a[g] || '', pb = b[g] || '';
+            if (!mia) return pb;
+            if (pa === pb || mia[g] === pb) return mia[g];
+            if (mia[g] === pa) { arrivate++; return pb; }
+            contese++; return mia[g];
+          });
+        });
+        if (arrivate || Object.keys(nuovi).sort().join() !== Object.keys(o.turni).sort().join()) o.storia = []; // «Annulla» non riporta indietro quello che è arrivato dal PC
         o.turni = nuovi; o.primo = null; o.primaCasella = null;
-        if (!uguali(prima, dopo)) o.cambiataDalPC = true;
+        o.cambiataDalPC = contese; o.arrivateDalPC = arrivate;
         salvaBozza();
       }
       ridisegna();
@@ -1705,7 +1716,8 @@ body.orario .barra .bt{min-height:50px}
     var fine = function () { inRinfresco = false; ultimoRinfresco = Date.now(); };
     cosa.then(fine, fine);
   }
-  setInterval(function () { if (Date.now() - ultimoRinfresco >= 60000) rinfresca(); }, 15000);
+  // Con la griglia aperta chi dirige vede quasi subito quello che cambia sul PC.
+  setInterval(function () { if (Date.now() - ultimoRinfresco >= (passo === 7 && d && d.direzione ? 15000 : 60000)) rinfresca(); }, 5000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - ultimoRinfresco >= 10000) rinfresca(); });
 
   chiama('entra').then(function (x) {
