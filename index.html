@@ -348,7 +348,7 @@ body.orario .barra .bt{min-height:50px}
 
   var d = null;       // quello che lo script dice del negozio e di chi sei
   var r = null;       // la richiesta che stai compilando
-  var VERSIONE = '1.34'; // cambia insieme al NOME in sw.js
+  var VERSIONE = '1.35'; // cambia insieme al NOME in sw.js
   var passo = 0;      // 0 casa, 1 cosa, 2 quando, 3 perché, 4 inviata
   var pb = null;      // l'orario che chi dirige sta pubblicando dal telefono (passo 11)
   var fe = null;      // il Piano ferie che chi dirige sta guardando (passo 10)
@@ -408,7 +408,7 @@ body.orario .barra .bt{min-height:50px}
   }
   function periodo(g, f) { return f && f !== g ? 'Da ' + giornoBello(g) + ' a ' + giornoBello(f) : giornoBello(g).replace(/^./, function (c) { return c.toUpperCase(); }); }
   function bigliettoInCorso() {
-    var voci = [['Cosa', cosaDetta(r), 1], ['Quando', quandoDetto(r), 2]];
+    var voci = [['Cosa', cosaDetta(r), d.reparto ? 0 : 1], ['Quando', quandoDetto(r), 2]];
     if (!r.s || r.s.k !== 'ferie') voci.push(['Perché', r.motivo, 3, 'da scegliere', r.nota]);
     return biglietto(voci, '', d.nome);
   }
@@ -476,18 +476,19 @@ body.orario .barra .bt{min-height:50px}
   function casa() {
     if (primaVolta()) return;
     if (d.direzione) return casaDirezione();
-    var e = passate(), capo = !!d.reparto; // i capireparto non mandano richieste: compilano l'orario del reparto
+    var e = passate(), capo = !!d.reparto; // i capireparto non mandano richieste per l'orario (lo compilano loro): solo le ferie
     var html = riquadroInstalla() + '<h1>Ciao ' + esc(d.nome.split(' ').slice(-1)[0]) + '</h1>' + (d.testo && !capo ? '<p class="segnale">' + esc(d.testo) + '</p>' : '') + riquadroCambi();
     if (!capo) html += d.aperto ? '<button type="button" class="bt intero" data-fai="nuova">Nuova richiesta</button>'
       : '<button type="button" class="bt intero" disabled>Nuova richiesta</button><p class="chiuso"><b>Al momento non si accettano richieste.</b> Quando riaprono, il pulsante torna attivo.</p>';
     if (capo) html += '<button type="button" class="bt intero" data-fai="orario">Compila l’orario del reparto</button>';
+    if (capo && d.aperto && scelte.some(function (s) { return s.k === 'ferie'; })) html += '<button type="button" class="bt piano intero" data-fai="nuova" style="margin-top:10px">Chiedi le ferie</button>';
     if (d.daDecidere !== undefined) html += '<button type="button" class="bt piano intero" data-fai="richieste" style="margin-top:10px">Richieste del reparto' + (d.daDecidere ? '<span class="quante">' + d.daDecidere + '</span>' : '') + '</button>';
     // Le risposte arrivate: accanto alla richiesta mandata da questo telefono, o da sole se è partita da un altro.
     var risposte = (d.esiti || []).slice(), carte = e.map(function (x, n) {
       return '<div class="passata">' + biglietto([['Cosa', x.cosa], ['Quando', x.quando], ['Inviata', x.inviata]], (x.k && esitoDi(x, risposte)) || 'vecchio') + '<button type="button" class="togli" data-togli="' + n + '" aria-label="Togli dall’elenco">Togli</button></div>';
     });
     risposte.forEach(function (x) { if (x) carte.push('<div class="passata">' + biglietto([['Cosa', x.cosa], ['Quando', periodo(x.g, x.f)]], x.esito) + '</div>'); });
-    if (capo) { if (carte.length) html += '<h2>Quello che hai mandato<small>Gli orari mandati da questo telefono. Passata la settimana, da qui spariscono da soli.</small></h2>'; }
+    if (capo) { if (carte.length) html += '<h2>Quello che hai mandato<small>Gli orari e le ferie chieste da questo telefono. Per le ferie la risposta è sul timbro.</small></h2>'; }
     else html += '<h2>Le tue richieste<small>' + (carte.length ? 'La risposta la leggi qui, sul timbro: «Inviata» vuol dire che aspetta ancora. Una richiesta vale solo quando la vedi nell’orario pubblicato. Passato il giorno, da qui spariscono da sole.' : 'Qui trovi quelle che mandi da questo telefono.') + '</small></h2>';
     if (carte.length) html += '<div class="pila">' + carte.join('') + '</div>';
     html += '<button type="button" class="collegamento-info" data-info="1">Informazioni sull’app</button>';
@@ -1281,7 +1282,7 @@ body.orario .barra .bt{min-height:50px}
     }
     if (passo === 10) { barra.innerHTML = '<div><button type="button" class="bt piano intero" data-fai="casa">Indietro</button></div>'; return; }
     if (passo === 9) { barra.innerHTML = '<div><button type="button" class="bt piano intero" data-fai="casa">Indietro</button></div>'; return; }
-    if (passo === 4) { barra.innerHTML = '<div><button type="button" class="bt piano" data-fai="casa">Fine</button><button type="button" class="bt" data-fai="nuova">Un’altra richiesta</button></div>'; return; }
+    if (passo === 4) { barra.innerHTML = d.reparto ? '<div><button type="button" class="bt piano intero" data-fai="casa">Fine</button></div>' : '<div><button type="button" class="bt piano" data-fai="casa">Fine</button><button type="button" class="bt" data-fai="nuova">Un’altra richiesta</button></div>'; return; }
     if (passo === 8) { barra.innerHTML = '<div><button type="button" class="bt piano" data-fai="casa">Fine</button><button type="button" class="bt" data-fai="riapri-orario">Correggi</button></div>'; return; }
     if (passo === 7) {
       var mancano = vuote(), controQuante = errore ? 0 : quantiContro();
@@ -1480,13 +1481,17 @@ body.orario .barra .bt{min-height:50px}
     }
     if (q.fai === 'senza-app') { ricordo('ingrid-senza-app', '1'); return disegna(); }
     if (q.fai === 'installa') { if (chiedeInstallazione) { chiedeInstallazione.prompt(); chiedeInstallazione = null; disegna(); } return; }
-    if (q.fai === 'nuova' && d.reparto) return;
+    if (q.fai === 'nuova' && d.reparto) { // un caporeparto chiede solo le ferie
+      var ferie = scelte.filter(function (s) { return s.k === 'ferie'; })[0];
+      if (!ferie || !d.aperto) return;
+      r = { s: ferie, ora: '', collega: 0, collegaNome: '', giorno: '', piu: true, fino: '', motivo: '', nota: '' }; return vai(2);
+    }
     if (q.fai === 'nuova') { r = { s: null, ora: '', collega: 0, collegaNome: '', giorno: '', piu: false, fino: '', motivo: '', nota: '' }; return vai(1); }
     if (q.fai === 'casa') return vai(0);
     if (q.fai === 'cambi-visti') { ricordo('ingrid-cambi-visti', JSON.stringify(d.cambi || [])); return ridisegna(); }
     if (q.fai === 'aggiungi') return invia(false);
     if (q.fai === 'alposto') return invia(true);
-    if (q.fai === 'indietro') return vai(passo - 1);
+    if (q.fai === 'indietro') return vai(passo === 2 && d.reparto ? 0 : passo - 1);
     if (q.fai === 'avanti') { if (manca()) return; return passo === 3 || (passo === 2 && r.s.k === 'ferie') ? invia() : vai(passo + 1); }
     if (q.vai) return vai(Number(q.vai));
     if (q.cosa !== undefined) { var s = scelte[Number(q.cosa)]; if (r.s !== s) { if (s.k === 'ferie' || (r.s && r.s.k === 'ferie')) { r.giorno = ''; r.fino = ''; r.motivo = ''; r.nota = ''; } r.s = s; r.ora = ''; r.collega = 0; r.collegaNome = ''; r.piu = s.k === 'ferie' ? true : r.piu; } return vai(2); } // scelto: si va avanti da soli
