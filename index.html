@@ -233,6 +233,8 @@ body.orario h1{font-size:24px;margin:2px 0 8px}
 .nome-app{display:inline-flex;align-items:center;gap:8px}.segno-info{width:20px;height:20px;flex:none;opacity:.75}
 #carico{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));z-index:9;display:flex;align-items:center;gap:9px;background:var(--inchiostro);color:#fff;font:600 14px/1 system-ui,sans-serif;padding:10px 16px;border-radius:999px;box-shadow:0 6px 18px rgba(16,32,58,.28);pointer-events:none}
 #carico[hidden]{display:none}
+#aggiorna{position:fixed;left:50%;transform:translateX(-50%);top:calc(58px + env(safe-area-inset-top));z-index:20;border:0;background:#fabe14;color:#10203a;font:600 14px/1 system-ui,sans-serif;padding:11px 18px;border-radius:999px;box-shadow:0 6px 18px rgba(16,32,58,.28);white-space:nowrap}
+#aggiorna[hidden]{display:none}
 #carico::before{content:"";width:9px;height:9px;border-radius:50%;background:#fabe14;animation:carico 1s ease-in-out infinite}
 @keyframes carico{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){#carico::before{animation:none}}
@@ -301,6 +303,7 @@ body.orario .barra .bt{min-height:50px}
 </head>
 <body>
 <div id="carico" role="status" hidden>Carico…</div>
+<button type="button" id="aggiorna" hidden>C’è un aggiornamento · Aggiorna</button>
 <header><div class="testata"><button type="button" class="nome-app" data-info="1" aria-label="Informazioni sull’app"><b><i>InGrid</i> Orario</b><svg class="segno-info" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button><span id="negozio"></span></div><div class="passi" id="passi" hidden><i></i><i></i><i></i></div></header>
 <main id="pagina"><p class="vuoto tenue">Un attimo…</p></main>
 <div class="barra" id="barra" hidden></div>
@@ -373,7 +376,7 @@ body.orario .barra .bt{min-height:50px}
 
   var d = null;       // quello che lo script dice del negozio e di chi sei
   var r = null;       // la richiesta che stai compilando
-  var VERSIONE = '1.45'; // cambia insieme al NOME in sw.js
+  var VERSIONE = '1.46'; // cambia insieme al NOME in sw.js
   var passo = 0;      // 0 casa, 1 cosa, 2 quando, 3 perché, 4 inviata
   var pb = null;      // l'orario che chi dirige sta pubblicando dal telefono (passo 11)
   var fe = null;      // il Piano ferie che chi dirige sta guardando (passo 10)
@@ -551,9 +554,36 @@ body.orario .barra .bt{min-height:50px}
     if (!apri) return;
     c = document.createElement('div'); c.id = 'info'; c.className = 'velo'; c.dataset.chiudiInfo = '1';
     c.innerHTML = '<div class="foglio info" role="dialog" aria-label="Informazioni sull’app"><img src="icon-192.png" alt="">' +
-      '<h3>InGrid Orario</h3><p>Ideata e sviluppata da<br><b>Antonio Buono</b></p><p class="tenue">Versione ' + VERSIONE + '</p>' +
+      '<h3>InGrid Orario</h3><p>Ideata e sviluppata da<br><b>Antonio Buono</b></p><p class="tenue">Versione ' + VERSIONE + '</p>' + bloccoNotifiche() +
       '<button type="button" class="bt piano intero" data-chiudi-info="1">Chiudi</button></div>';
     document.body.appendChild(c);
+  }
+
+  // ---------- le notifiche ----------
+  // Il telefono chiede il permesso e lascia allo script Google il suo indirizzo: da lì parte subito una prova.
+  // Per ora solo per chi dirige: è la prova.
+  var CHIAVE_NOTIFICHE = window.INGRID_NOTIFICHE || '', nt = { stato: '', testo: '' };
+  function bloccoNotifiche() {
+    if (!CHIAVE_NOTIFICHE || CHIAVE_NOTIFICHE.indexOf('@@') === 0 || !accesso || !d || !d.direzione) return '';
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window))
+      return '<p class="tenue">' + (iPhone && !installata ? 'Per le notifiche su iPhone aggiungi prima l’app alla schermata Home, poi aprila da lì.' : 'Questo telefono non riceve le notifiche.') + '</p>';
+    if (Notification.permission === 'denied') return '<p class="tenue">Le notifiche sono bloccate: riattivale dalle impostazioni del telefono.</p>';
+    return (nt.testo ? '<p class="' + (nt.stato === 'errore' ? 'segnale' : 'tenue') + '" role="status">' + esc(nt.testo) + '</p>' : '') +
+      '<button type="button" class="bt intero" data-notifiche="1"' + (nt.stato === 'attesa' ? ' disabled' : '') + '>' + (Notification.permission === 'granted' ? 'Manda una notifica di prova' : 'Attiva le notifiche') + '</button>';
+  }
+  function chiaveInByte(t) { var s = atob(t.replace(/-/g, '+').replace(/_/g, '/')), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+  function attivaNotifiche() {
+    var detto = function (stato, testo) { nt = { stato: stato, testo: testo }; if (document.getElementById('info')) informazioni(true); };
+    detto('attesa', 'Un momento…');
+    Promise.resolve(Notification.requestPermission()).then(function (p) {
+      if (p !== 'granted') throw new Error('Non hai dato il permesso.');
+      return navigator.serviceWorker.ready;
+    }).then(function (reg) {
+      return reg.pushManager.getSubscription().then(function (s) { return s || reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chiaveInByte(CHIAVE_NOTIFICHE) }); });
+    }).then(function (s) { return chiama('notifiche-attiva', { indirizzo: s.endpoint }, true); }).then(function (x) {
+      if (!x.ok) throw new Error(x.errore === 'chiave sbagliata' ? 'Le notifiche non sono ancora pronte: manca l’ultimo script Google.' : (x.errore || 'Non riuscito. Riprova.'));
+      detto('fatto', 'Fatto. Tra qualche secondo arriva una notifica di prova.');
+    }).catch(function (x) { detto('errore', x.message || 'Non riuscito. Riprova.'); });
   }
 
   function passoCosa() {
@@ -1571,6 +1601,8 @@ body.orario .barra .bt{min-height:50px}
   });
   document.addEventListener('click', function (e) {
     if (Date.now() - saltaTocco < 450) return; // il dito si è appena alzato da una casella trascinata
+    if (e.target.closest('[data-notifiche]')) return attivaNotifiche();
+    if (e.target.id === 'aggiorna') return aggiornati(true);
     if (e.target.closest('[data-info]')) return informazioni(true);
     var togli = e.target.closest('[data-togli]');
     if (togli) { // solo dall'elenco sul telefono: al direttore la richiesta è già arrivata
@@ -1766,6 +1798,31 @@ body.orario .barra .bt{min-height:50px}
     var fine = function () { inRinfresco = false; ultimoRinfresco = Date.now(); };
     cosa.then(fine, fine);
   }
+  // ---------- aggiornarsi da sola ----------
+  // L'app guarda ogni cinque minuti (e quando ci si torna sopra) se sul sito c'è una versione più nuova.
+  // Se si è sulla prima schermata si ricarica da sola; se si sta lavorando compare «C'è un aggiornamento».
+  var nuovaVersione = 0, ultimoControllo = Date.now() - 4 * 60000;
+  function controllaVersione() {
+    if (document.hidden || Date.now() - ultimoControllo < 5 * 60000) return;
+    ultimoControllo = Date.now();
+    fetch('sw.js?' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+      var n = /richieste-orario-(\d+)/.exec(t);
+      if (n && Number(n[1]) > Number(VERSIONE.split('.')[1])) { nuovaVersione = Number(n[1]); aggiornati(); }
+    }).catch(function () { /* senza rete si riprova dopo */ });
+  }
+  function aggiornati(subito) {
+    if (!nuovaVersione) return;
+    var provata = 0;
+    try { provata = Number(sessionStorage.getItem('ingrid-aggiorno')) || 0; } catch (x) { /* non importa */ }
+    // Da sola una volta per versione: se il sito dà ancora la vecchia non si gira in tondo.
+    if (subito || (passo === 0 && !inAttesa && !document.querySelector('.velo') && provata !== nuovaVersione)) {
+      try { sessionStorage.setItem('ingrid-aggiorno', String(nuovaVersione)); } catch (x) { /* non importa */ }
+      location.reload(); return;
+    }
+    document.getElementById('aggiorna').hidden = false;
+  }
+  setInterval(function () { if (nuovaVersione) aggiornati(); controllaVersione(); }, 20000);
+  document.addEventListener('visibilitychange', controllaVersione);
   // Con la griglia aperta chi dirige vede quasi subito quello che cambia sul PC.
   setInterval(function () { if (Date.now() - ultimoRinfresco >= (passo === 7 && d && d.direzione ? 5000 : 60000)) rinfresca(); }, 2500);
   document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - ultimoRinfresco >= 10000) rinfresca(); });
