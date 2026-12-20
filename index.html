@@ -251,7 +251,7 @@ body.orario h1{font-size:24px;margin:2px 0 8px}
 @keyframes carico{0%,100%{opacity:.25;transform:scale(.7)}50%{opacity:1;transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){#carico::before{animation:none}}
 .apro{font-weight:400;opacity:.75}
-.riga-turno b.fatto{color:var(--timbro);font-weight:600}.riga-turno b.manca-r{color:var(--testo);font-weight:600}
+.riga-turno b.fatto{color:var(--timbro);font-weight:600}.riga-turno b.manca-r{color:var(--testo);font-weight:600}.riga-turno b.arrivato{padding:2px 9px;border-radius:12px;background:var(--rosso);color:#fff;font-weight:600}
 .chip-ferie{display:flex;gap:8px;margin-top:8px}.chip-ferie .ora{flex:1;min-height:44px;font-size:15px}
 .ore-giorno{display:block;font:500 10.5px/1.25 system-ui,sans-serif;opacity:.7;font-variant-numeric:tabular-nums}
 .tc{position:relative}
@@ -388,7 +388,7 @@ body.orario .barra .bt{min-height:50px}
 
   var d = null;       // quello che lo script dice del negozio e di chi sei
   var r = null;       // la richiesta che stai compilando
-  var VERSIONE = '1.55'; // cambia insieme al NOME in sw.js
+  var VERSIONE = '1.56'; // cambia insieme al NOME in sw.js
   var passo = 0;      // 0 casa, 1 cosa, 2 quando, 3 perché, 4 inviata
   var pb = null;      // l'orario che chi dirige sta pubblicando dal telefono (passo 11)
   var fe = null;      // il Piano ferie che chi dirige sta guardando (passo 10)
@@ -485,6 +485,7 @@ body.orario .barra .bt{min-height:50px}
   function statoReparto(x, settimana) {
     var rep = repartoTenuto(x.id);
     if (!rep) return [x.persone + (x.persone === 1 ? ' persona' : ' persone'), 'niente', false];
+    if (rep.proposte && rep.proposte[settimana]) return ['arrivato: controlla', 'arrivato', false]; // l'ha mandato il caporeparto
     var gia = rep.settimane[settimana] || {}, vuote = 0, suoi = personeIn(rep, settimana), tutte = suoi.length * 7;
     suoi.forEach(function (p) { for (var g = 0; g < 7; g++) if (!(gia[p[0]] || [])[g]) vuote++; });
     return vuote === 0 ? ['completo', 'fatto', true] : vuote === tutte ? ['da compilare', 'manca-r', false] : [vuote === 1 ? 'manca 1 casella' : 'mancano ' + vuote + ' caselle', 'manca-r', false];
@@ -497,6 +498,7 @@ body.orario .barra .bt{min-height:50px}
       if (!s[2]) daFare++;
       return '<button type="button" class="riga-turno" data-rep="' + x.id + '"><span>' + esc(x.nome) + '</span><b class="' + s[1] + '">' + s[0] + '</b></button>';
     }).join('') + '</div>' : '<p class="vuoto tenue">In InGrid non ci sono ancora reparti con dei dipendenti.</p>';
+    if (d.daDecidere !== undefined) html += '<button type="button" class="bt piano intero" data-fai="richieste" style="margin-top:10px">Richieste' + (d.daDecidere ? '<span class="quante">' + d.daDecidere + '</span>' : '') + '</button>';
     if (d.ferie) html += '<h2>Ferie</h2><button type="button" class="bt piano intero" data-fai="ferie">Piano ferie</button>';
     // Il vicedirettore è anche un dipendente: da qui manda le sue richieste al direttore.
     if (d.richieste) {
@@ -946,9 +948,14 @@ body.orario .barra .bt{min-height:50px}
     // Una settimana già cominciata in InGrid (c'è almeno un turno con le ore) si apre com'è, senza riempire i vuoti.
     var cominciata = Object.keys(gia).some(function (k) { return gia[k].some(function (c) { return c && c.indexOf('s:') !== 0; }); });
     if (cominciata && !bozza) base = {};
+    // L'orario mandato dal caporeparto, se chi dirige non l'ha ancora guardato: si apre quello, da controllare e salvare.
+    var prop = d.direzione && o.rep.proposte ? o.rep.proposte[t] : null;
+    o.proposta = prop ? prop.da || 'caporeparto' : '';
+    if (prop && !bozza) base = {};
     o.turni = {};
     gente().forEach(function (p) {
       var b = (bozza || base)[p[0]] || [], g = bozza ? [] : gia[p[0]] || [];
+      if (prop && !bozza && prop.turni[p[0]]) g = [0, 1, 2, 3, 4, 5, 6].map(function (n) { var c = prop.turni[p[0]][n]; return (/^(s:.+|\d{1,2}:\d\d-\d{1,2}:\d\d(\+\d{1,2}:\d\d-\d{1,2}:\d\d)?)$/.test(c || '') ? c : '') || g[n] || ''; }); // solo caselle che si capiscono
       o.turni[p[0]] = [0, 1, 2, 3, 4, 5, 6].map(function (n) { return g[n] || b[n] || ''; });
     });
   }
@@ -1030,6 +1037,7 @@ body.orario .barra .bt{min-height:50px}
       '<div><b>' + tutte[quale].nome + '</b><small>' + tutte[quale].giorni + '</small></div>' + freccia(quale + 1, '›', 'Settimana dopo') + '</div>' +
       (o.cambiataDalPC ? '<p class="segnale">' + (o.cambiataDalPC === 1 ? 'Una casella è stata cambiata' : o.cambiataDalPC + ' caselle sono state cambiate') + ' sia qui sia dal PC: qui resta la tua versione. Con «Salva in InGrid» vale la tua.</p>'
         : o.arrivateDalPC ? '<p class="segnale">Aggiornato con le modifiche fatte dal PC.</p>' : '') +
+      (o.proposta ? '<p class="segnale">Orario mandato da ' + esc(o.proposta) + '. Controllalo, cambia quello che serve e premi «Salva in InGrid».</p>' : '') +
       (o.bozzaPersa ? '<p class="segnale">In InGrid questa settimana è cambiata: quello che avevi cominciato su questo telefono non vale più. Riparti da qui.</p>' : '') +
       '<div class="attrezzi"><button type="button" data-fai="annulla"' + (o.storia.length ? '' : ' disabled') + '>' + segno('M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3') + 'Annulla</button>' +
       '<button type="button" data-fai="riparti" aria-label="Rifai la settimana da capo">' + segno('M4 12a8 8 0 1 0 2.6-5.9M4 4v5h5') + 'Da capo</button>' +
@@ -1144,6 +1152,7 @@ body.orario .barra .bt{min-height:50px}
     chiama('orario-manda', { settimana: o.settimana, turni: o.turni, reparto: o.rep.id }).then(function (x) {
       if (x.fuori) return fuori(x.errore);
       if (!x.ok) throw new Error(x.errore || 'Non riuscito. Riprova.');
+      if (d.direzione && o.rep.proposte && o.rep.proposte[o.settimana]) { delete o.rep.proposte[o.settimana]; o.proposta = ''; tieniReparto(o.rep, false); }
       var ora = new Date(), scelta = settimane().filter(function (s) { return s.t === o.settimana; })[0];
       var ultima = { cosa: 'Orario ' + o.rep.nome, quando: scelta ? scelta.nome + ', ' + scelta.giorni : o.settimana, inviata: ora.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) + ' alle ' + ora.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) };
       if (!d.direzione) ricordaPassata(ultima, domenicaDi(o.settimana));
@@ -1552,16 +1561,16 @@ body.orario .barra .bt{min-height:50px}
 
   // ---------- le richieste del reparto, per il caporeparto ----------
   function passoRichieste() {
-    var html = '<h1>Richieste ' + esc(rc.reparto || 'del reparto') + '</h1>' + (rc.errore ? '<p class="segnale" role="alert">' + esc(rc.errore) + '</p>' : '');
+    var html = '<h1>Richieste' + (d.direzione ? '' : ' ' + esc(rc.reparto || 'del reparto')) + '</h1>' + (rc.errore ? '<p class="segnale" role="alert">' + esc(rc.errore) + '</p>' : '');
     if (!rc.lista) html += rc.errore ? '' : '<p class="vuoto tenue">Carico le richieste…</p>';
-    else if (!rc.lista.length) html += '<div class="vuoto"><b>Niente da decidere</b><p class="tenue">Quando un collega del reparto manda una richiesta, la trovi qui.</p></div>';
-    else html += '<p class="tenue" style="margin-bottom:14px">Decidi tu per il reparto. Chi ha chiesto legge la risposta nella sua app; il direttore la trova in InGrid.' + (rc.lista.some(function (x) { return x.k === 'ferie'; }) ? ' Le ferie le decide il direttore: tu gliele giri.' : '') + '</p>' + rc.lista.map(function (x) {
+    else if (!rc.lista.length) html += '<div class="vuoto"><b>Niente da decidere</b><p class="tenue">' + (d.direzione ? 'Quando un dipendente manda una richiesta, la trovi qui.' : 'Quando un collega del reparto manda una richiesta, la trovi qui.') + '</p></div>';
+    else html += '<p class="tenue" style="margin-bottom:14px">' + (d.direzione ? 'Chi ha chiesto legge la risposta nella sua app. Le ferie accettate entrano nel Piano ferie.' : 'Decidi tu per il reparto. Chi ha chiesto legge la risposta nella sua app; il direttore la trova in InGrid.') + (!d.direzione && rc.lista.some(function (x) { return x.k === 'ferie'; }) ? ' Le ferie le decide il direttore: tu gliele giri.' : '') + '</p>' + rc.lista.map(function (x) {
       var scelta = rc.scelta && rc.scelta.rif === x.rif ? rc.scelta.esito : '';
-      if (x.k === 'ferie') return biglietto([['Cosa', x.cosa], ['Quando', periodo(x.g, x.f)]], '', x.nome, 'Ferie chieste da') +
+      if (x.k === 'ferie' && !d.direzione) return biglietto([['Cosa', x.cosa], ['Quando', periodo(x.g, x.f)]], '', x.nome, 'Ferie chieste da') +
         (scelta ? '<label class="etichetta-campo" for="nota-gira">Due parole per il direttore, se vuoi</label><input class="campo" id="nota-gira" type="text" maxlength="120" placeholder="Per esempio: per il reparto va bene" style="margin-bottom:10px">' +
           '<div class="due-scelte"><button type="button" class="bt piano" data-rd="">Indietro</button><button type="button" class="bt" data-rd-ok="1">Sì, gira</button></div>'
           : '<div class="due-scelte" style="grid-template-columns:1fr"><button type="button" class="bt" data-rd="gira" data-rif="' + esc(x.rif) + '">Gira al direttore</button></div>');
-      return biglietto([['Cosa', x.cosa], ['Quando', periodo(x.g, x.f)]].concat(x.nota ? [['Perché', x.nota]] : []), '', x.nome) + '<div class="due-scelte">' +
+      return biglietto([['Cosa', x.cosa], ['Quando', periodo(x.g, x.f)]].concat(x.nota ? [['Perché', x.nota]] : [], x.rep ? [['Reparto', x.rep]] : [], x.da ? [['Girata da', x.da]] : []), '', x.nome) + '<div class="due-scelte">' +
         (scelta ? '<button type="button" class="bt piano" data-rd="">Indietro</button><button type="button" class="bt' + (scelta === 'si' ? ' verde' : '') + '" data-rd-ok="1">' + (scelta === 'si' ? 'Sì, accetta' : 'Sì, non accettare') + '</button>'
           : '<button type="button" class="bt piano" data-rd="no" data-rif="' + esc(x.rif) + '">Non accettare</button><button type="button" class="bt verde" data-rd="si" data-rif="' + esc(x.rif) + '">Accetta</button>') + '</div>';
     }).join('');
@@ -1619,8 +1628,9 @@ body.orario .barra .bt{min-height:50px}
     if (d.direzione) chiama('orario-tutti', null, true).then(function (x) {
       if (!x.ok || !x.reparti) return;
       // Gli avvisi (richieste, coperture) arrivano solo aprendo il reparto: quelli già visti si tengono.
-      x.reparti.forEach(function (rep) { var prima = repartoTenuto(rep.id); rep.avvisi = prima ? prima.avvisi : null; tieniReparto(rep, false); });
-      if (passo === 0 && !document.querySelector('.velo')) ridisegna();
+      var cambiato = false;
+      x.reparti.forEach(function (rep) { var prima = repartoTenuto(rep.id), era = reparti[rep.id]; rep.avvisi = prima ? prima.avvisi : null; tieniReparto(rep, false); if (reparti[rep.id] !== era) cambiato = true; });
+      if (cambiato && passo === 0 && !document.querySelector('.velo')) ridisegna();
     }).catch(function () {});
     else if (d.reparto) chiama('orario-apri', { reparto: 0 }, true).then(function (x) { if (x.ok) tieniReparto(x.reparto, true); }).catch(function () {});
   }
@@ -1951,6 +1961,7 @@ body.orario .barra .bt{min-height:50px}
       if (x.fuori) return fuori(x.errore);
       if (!x.ok || passo !== 0 || document.querySelector('.velo')) return;
       var scritta = JSON.stringify({ di: accesso, d: x });
+      if (d.direzione) preparaReparti(); // anche gli orari appena mandati dai capireparto
       if (scritta === ricordo('ingrid-scheda')) return;
       ricordo('ingrid-scheda', scritta); apri(x); ridisegna();
     });
