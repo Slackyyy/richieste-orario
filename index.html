@@ -388,7 +388,7 @@ body.orario .barra .bt{min-height:50px}
 
   var d = null;       // quello che lo script dice del negozio e di chi sei
   var r = null;       // la richiesta che stai compilando
-  var VERSIONE = '1.56'; // cambia insieme al NOME in sw.js
+  var VERSIONE = '1.57'; // cambia insieme al NOME in sw.js
   var passo = 0;      // 0 casa, 1 cosa, 2 quando, 3 perché, 4 inviata
   var pb = null;      // l'orario che chi dirige sta pubblicando dal telefono (passo 11)
   var fe = null;      // il Piano ferie che chi dirige sta guardando (passo 10)
@@ -703,6 +703,12 @@ body.orario .barra .bt{min-height:50px}
   function giaChiesto() {
     var oc = d.occupati, dal = r.giorno, al = r.piu && r.fino && r.fino > r.giorno ? r.fino : r.giorno;
     if (!oc || !oc.giorni || !dal) return '';
+    // Le altre richieste (finire prima, turno spezzato…): si avverte solo se un collega ha chiesto la stessa cosa.
+    if (r.s.k !== 'libero' && r.s.k !== 'ferie') {
+      var stesse = (oc.uguali || []).filter(function (v) { return v[2] === r.s.k && (r.s.k !== 'altro' || (v[3] || '').toLowerCase() === (r.s.t || '').toLowerCase()) && v[0] <= al && v[1] >= dal; }).length;
+      return !stesse ? '' : '<p class="segnale" style="margin-top:14px"><b>' + (al > dal ? 'In quei giorni' : 'Quel giorno') + ' nel tuo reparto: ' +
+        (stesse === 1 ? 'un collega ha già fatto la stessa richiesta' : stesse + ' colleghi hanno già fatto la stessa richiesta') + '.</b> Puoi mandarla lo stesso: decide il caporeparto o il direttore.</p>';
+    }
     var tratti = [[dal, al]];
     if (r.s.k === 'ferie' && r.due && r.giorno2) tratti.push([r.giorno2, r.fino2 && r.fino2 > r.giorno2 ? r.fino2 : r.giorno2]);
     var liberi = 0, ferie = 0;
@@ -753,7 +759,7 @@ body.orario .barra .bt{min-height:50px}
       return;
     }
     html += '<h2 id="che-giorno">Che giorno' + (r.giorno ? '' : '<small>Tocca il giorno qui sotto.</small>') + '</h2>' + striscia('giorno', '', r.giorno, r.piu && r.fino ? [r.giorno, r.fino] : null);
-    if (k === 'libero') html += giaChiesto();
+    if (k !== 'cambio') html += giaChiesto();
     if (k !== 'cambio') {
       html += '<button type="button" class="interruttore" data-fai="piu" aria-pressed="' + r.piu + '">Sono più giorni di fila</button>';
       if (r.piu && r.giorno) html += '<h2>Fino a che giorno</h2>' + striscia('fino', r.giorno, r.fino, null);
@@ -1566,11 +1572,11 @@ body.orario .barra .bt{min-height:50px}
     else if (!rc.lista.length) html += '<div class="vuoto"><b>Niente da decidere</b><p class="tenue">' + (d.direzione ? 'Quando un dipendente manda una richiesta, la trovi qui.' : 'Quando un collega del reparto manda una richiesta, la trovi qui.') + '</p></div>';
     else html += '<p class="tenue" style="margin-bottom:14px">' + (d.direzione ? 'Chi ha chiesto legge la risposta nella sua app. Le ferie accettate entrano nel Piano ferie.' : 'Decidi tu per il reparto. Chi ha chiesto legge la risposta nella sua app; il direttore la trova in InGrid.') + (!d.direzione && rc.lista.some(function (x) { return x.k === 'ferie'; }) ? ' Le ferie le decide il direttore: tu gliele giri.' : '') + '</p>' + rc.lista.map(function (x) {
       var scelta = rc.scelta && rc.scelta.rif === x.rif ? rc.scelta.esito : '';
-      if (x.k === 'ferie' && !d.direzione) return biglietto([['Cosa', x.cosa], ['Quando', periodo(x.g, x.f)]], '', x.nome, 'Ferie chieste da') +
+      if (x.k === 'ferie' && !d.direzione) return biglietto([['Cosa', x.cosa], ['Quando', periodo(x.g, x.f)]].concat(x.anche ? [['Anche da', x.anche]] : []), '', x.nome, 'Ferie chieste da') +
         (scelta ? '<label class="etichetta-campo" for="nota-gira">Due parole per il direttore, se vuoi</label><input class="campo" id="nota-gira" type="text" maxlength="120" placeholder="Per esempio: per il reparto va bene" style="margin-bottom:10px">' +
           '<div class="due-scelte"><button type="button" class="bt piano" data-rd="">Indietro</button><button type="button" class="bt" data-rd-ok="1">Sì, gira</button></div>'
           : '<div class="due-scelte" style="grid-template-columns:1fr"><button type="button" class="bt" data-rd="gira" data-rif="' + esc(x.rif) + '">Gira al direttore</button></div>');
-      return biglietto([['Cosa', x.cosa], ['Quando', periodo(x.g, x.f)]].concat(x.nota ? [['Perché', x.nota]] : [], x.rep ? [['Reparto', x.rep]] : [], x.da ? [['Girata da', x.da]] : []), '', x.nome) + '<div class="due-scelte">' +
+      return biglietto([['Cosa', x.cosa], ['Quando', periodo(x.g, x.f)]].concat(x.nota ? [['Perché', x.nota]] : [], x.rep ? [['Reparto', x.rep]] : [], x.da ? [['Girata da', x.da]] : [], x.anche ? [['Anche da', x.anche]] : []), '', x.nome) + '<div class="due-scelte">' +
         (scelta ? '<button type="button" class="bt piano" data-rd="">Indietro</button><button type="button" class="bt' + (scelta === 'si' ? ' verde' : '') + '" data-rd-ok="1">' + (scelta === 'si' ? 'Sì, accetta' : 'Sì, non accettare') + '</button>'
           : '<button type="button" class="bt piano" data-rd="no" data-rif="' + esc(x.rif) + '">Non accettare</button><button type="button" class="bt verde" data-rd="si" data-rif="' + esc(x.rif) + '">Accetta</button>') + '</div>';
     }).join('');
