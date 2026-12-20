@@ -376,7 +376,7 @@ body.orario .barra .bt{min-height:50px}
 
   var d = null;       // quello che lo script dice del negozio e di chi sei
   var r = null;       // la richiesta che stai compilando
-  var VERSIONE = '1.49'; // cambia insieme al NOME in sw.js
+  var VERSIONE = '1.50'; // cambia insieme al NOME in sw.js
   var passo = 0;      // 0 casa, 1 cosa, 2 quando, 3 perché, 4 inviata
   var pb = null;      // l'orario che chi dirige sta pubblicando dal telefono (passo 11)
   var fe = null;      // il Piano ferie che chi dirige sta guardando (passo 10)
@@ -1115,13 +1115,17 @@ body.orario .barra .bt{min-height:50px}
     pb.turni = turni; pb.vuote = vuote; pb.cambiati = cambiati;
   }
   // L'immagine dell'orario, da mandare su WhatsApp: tutti i reparti, una riga a testa.
-  function disegnaOrario() {
+  // «scala»: 2 per il PDF, che così resta nitido anche ingrandito.
+  function disegnaOrario(scala) {
     var L = 270, C = 150, M = 26, alto = 50, fascia = 40, testa = 128, colonne = 54;
     var reparti = pb.reparti.filter(function (r) { return personeIn(r, pb.settimana).length; }), righe = 0;
     reparti.forEach(function (r) { righe += personeIn(r, pb.settimana).length; });
     var W = M * 2 + L + C * 7, H = testa + colonne + reparti.length * fascia + righe * alto + M;
-    var tela = document.createElement('canvas'); tela.width = W; tela.height = H;
-    var x = tela.getContext('2d'), lunedi = giorno(pb.settimana), scelta = settimane().filter(function (s) { return s.t === pb.settimana; })[0];
+    var k = scala || 1;
+    if (W * H * k * k > 12000000) k = Math.max(1, Math.sqrt(12000000 / (W * H))); // oltre, certi telefoni non disegnano
+    var tela = document.createElement('canvas'); tela.width = Math.round(W * k); tela.height = Math.round(H * k);
+    var x = tela.getContext('2d'); x.scale(tela.width / W, tela.height / H);
+    var lunedi = giorno(pb.settimana), scelta = settimane().filter(function (s) { return s.t === pb.settimana; })[0];
     var carattere = function (peso, grande) { x.font = peso + ' ' + grande + 'px Barlow, system-ui, sans-serif'; };
     x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
     x.fillStyle = '#14213a'; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
@@ -1168,12 +1172,45 @@ body.orario .barra .bt{min-height:50px}
     x.strokeRect(M + .5, testa + .5, W - M * 2 - 1, y - testa - 1);
     return tela;
   }
+  // Un PDF di una pagina con dentro l'orario disegnato: su WhatsApp resta nitido (le immagini le sgrana) e si stampa.
+  function pdfDaFoto(foto, w, h) {
+    var largo = 595, alto = Math.round(595 * h / w * 100) / 100, parti = [], lungo = 0, posti = [];
+    var metti = function (cosa) {
+      if (typeof cosa === 'string') { var u = new Uint8Array(cosa.length); for (var i = 0; i < cosa.length; i++) u[i] = cosa.charCodeAt(i) & 255; cosa = u; }
+      parti.push(cosa); lungo += cosa.length;
+    };
+    var pezzo = function (n, corpo) { posti[n] = lungo; metti(n + ' 0 obj\n' + corpo + '\nendobj\n'); };
+    metti('%PDF-1.4\n%\xe2\xe3\xcf\xd3\n');
+    pezzo(1, '<< /Type /Catalog /Pages 2 0 R >>');
+    pezzo(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+    pezzo(3, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + largo + ' ' + alto + '] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>');
+    posti[4] = lungo;
+    metti('4 0 obj\n<< /Type /XObject /Subtype /Image /Width ' + w + ' /Height ' + h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + foto.length + ' >>\nstream\n');
+    metti(foto); metti('\nendstream\nendobj\n');
+    var disegno = 'q ' + largo + ' 0 0 ' + alto + ' 0 0 cm /Im0 Do Q';
+    pezzo(5, '<< /Length ' + disegno.length + ' >>\nstream\n' + disegno + '\nendstream');
+    var indice = lungo, righe = 'xref\n0 6\n0000000000 65535 f \n';
+    for (var n = 1; n <= 5; n++) righe += ('0000000000' + posti[n]).slice(-10) + ' 00000 n \n';
+    metti(righe + 'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' + indice + '\n%%EOF\n');
+    return new Blob(parti, { type: 'application/pdf' });
+  }
   function preparaPubblica() {
     grigliaPubblica();
     if (pb.url) { try { URL.revokeObjectURL(pb.url); } catch (x) { /* non importa */ } }
-    pb.url = ''; pb.blob = null; pb.conferma = false;
+    pb.url = ''; pb.blob = null; pb.pdf = null; pb.conferma = false;
+    var mio = pb;
     var fai = function () {
-      disegnaOrario().toBlob(function (b) { if (!pb || !b) return; pb.blob = b; pb.url = URL.createObjectURL(b); if (passo === 11) ridisegna(); }, 'image/png');
+      disegnaOrario().toBlob(function (b) { if (pb !== mio || !b) return; pb.blob = b; pb.url = URL.createObjectURL(b); if (passo === 11) ridisegna(); }, 'image/png');
+      // Su WhatsApp parte il PDF; se il telefono non riesce a farlo, resta l'immagine.
+      try {
+        var grande = disegnaOrario(2);
+        grande.toBlob(function (foto) {
+          if (pb !== mio || !foto || !window.FileReader) return;
+          var lettore = new FileReader();
+          lettore.onload = function () { if (pb === mio) pb.pdf = pdfDaFoto(new Uint8Array(lettore.result), grande.width, grande.height); };
+          lettore.readAsArrayBuffer(foto);
+        }, 'image/jpeg', 0.9);
+      } catch (x) { /* resta l'immagine */ }
     };
     // Prima il carattere dell'app: senza, la prima immagine verrebbe con quello del telefono.
     if (document.fonts && document.fonts.load) document.fonts.load('600 24px Barlow').then(fai, fai); else fai();
@@ -1220,13 +1257,17 @@ body.orario .barra .bt{min-height:50px}
   function mandaSuWhatsApp() {
     if (!pb.blob) return;
     var scelta = settimane().filter(function (s) { return s.t === pb.settimana; })[0];
-    var file = new File([pb.blob], 'orario-' + pb.settimana + '.png', { type: 'image/png' });
+    var foto = new File([pb.blob], 'orario-' + pb.settimana + '.png', { type: 'image/png' });
+    var file = pb.pdf ? new File([pb.pdf], 'Orario ' + pb.settimana + '.pdf', { type: 'application/pdf' }) : foto;
+    // Dove il PDF non si può condividere parte l'immagine, come prima.
+    if (file !== foto && !(navigator.canShare && navigator.canShare({ files: [file] }))) file = foto;
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       navigator.share({ files: [file], text: 'Orario ' + (scelta ? scelta.giorni : pb.settimana) }).catch(function () { /* ha chiuso il foglio */ });
       return;
     }
-    var a = document.createElement('a'); a.href = pb.url; a.download = file.name; document.body.appendChild(a); a.click(); a.parentNode.removeChild(a);
-    pb.errore = 'Da questo telefono WhatsApp non si apre da solo: ho salvato l’immagine fra i download, mandala tu nel gruppo.'; ridisegna();
+    if (pb.pdf) file = new File([pb.pdf], 'Orario ' + pb.settimana + '.pdf', { type: 'application/pdf' });
+    var a = document.createElement('a'); a.href = file === foto ? pb.url : URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.parentNode.removeChild(a);
+    pb.errore = 'Da questo telefono WhatsApp non si apre da solo: ho salvato l’orario fra i download, mandalo tu nel gruppo.'; ridisegna();
   }
 
   // ---------- il Piano ferie, per chi dirige ----------
