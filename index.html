@@ -72,7 +72,11 @@ p{margin:0 0 12px}
 .carta-orario{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:#fff;border-radius:14px;padding:16px;box-shadow:0 1px 3px rgba(16,32,58,.12);font:inherit;color:inherit}
 .carta-orario b{font-size:17px}.carta-orario small{color:#5d6b7c;flex:1}.carta-orario i{font-style:normal;font-weight:700;font-size:12px;background:#fef3c7;color:#b45309;border-radius:6px;padding:3px 8px}
 .miei-giorni{display:grid;gap:8px;margin-top:14px}.miei-giorni div{display:flex;justify-content:space-between;align-items:center;background:#fff;border-radius:12px;padding:13px 16px;box-shadow:0 1px 2px rgba(16,32,58,.08)}
-.miei-giorni span{text-transform:capitalize;color:#5d6b7c}.miei-giorni b{font-size:19px}.miei-giorni .oggi{outline:2px solid #fabe14}.miei-giorni .assente b{color:#15803d}.miei-giorni .vuoto b{color:#94a3b8}
+.miei-giorni span{color:#5d6b7c}.miei-giorni span::first-letter{text-transform:uppercase}.miei-giorni b{font-size:19px}.miei-giorni .assente b{color:#15803d}.miei-giorni .vuoto b{color:#94a3b8}
+.miei-giorni .oggi{background:var(--inchiostro);padding:18px 16px;box-shadow:0 6px 16px rgba(16,32,58,.28)}.miei-giorni .oggi span{color:#fabe14;font-weight:700}.miei-giorni .oggi b{color:#fff;font-size:24px}
+.oggi-turno{display:block;width:100%;text-align:left;border:0;background:var(--inchiostro);color:#fff;border-radius:16px;padding:16px 18px;margin-bottom:10px;box-shadow:0 6px 16px rgba(16,32,58,.28);font:inherit}
+.oggi-turno span{display:block;color:#fabe14;font-weight:700;font-size:14px}.oggi-turno b{display:block;font:600 34px/1.15 Barlow,system-ui,sans-serif;margin-top:2px}.oggi-turno small{display:block;opacity:.85;margin-top:6px;font-size:14px}
+.tabella-reparto .oggi-col{background:#fef3c7}
 .tabella-reparto{border-collapse:collapse;font-size:13px;background:#fff;border-radius:10px}.tabella-reparto th,.tabella-reparto td{border:1px solid #e2e8f0;padding:6px 7px;text-align:center;white-space:nowrap}
 .tabella-reparto tbody th{text-align:left;font-weight:600;position:sticky;left:0;background:#fff}.tabella-reparto thead th{background:#f1f5f9;text-transform:capitalize}
 .persona-ferie{background:var(--carta);border-radius:12px;box-shadow:var(--ombra);padding:11px 14px;margin-bottom:8px}
@@ -384,7 +388,7 @@ body.orario .barra .bt{min-height:50px}
 
   var d = null;       // quello che lo script dice del negozio e di chi sei
   var r = null;       // la richiesta che stai compilando
-  var VERSIONE = '1.53'; // cambia insieme al NOME in sw.js
+  var VERSIONE = '1.54'; // cambia insieme al NOME in sw.js
   var passo = 0;      // 0 casa, 1 cosa, 2 quando, 3 perché, 4 inviata
   var pb = null;      // l'orario che chi dirige sta pubblicando dal telefono (passo 11)
   var fe = null;      // il Piano ferie che chi dirige sta guardando (passo 10)
@@ -643,7 +647,16 @@ body.orario .barra .bt{min-height:50px}
     if (!mio || !mio.length) return '';
     var nomi = {};
     settimane().forEach(function (s) { nomi[s.t] = s; });
-    return '<h2>Il mio orario</h2><div class="pila" style="margin-bottom:18px">' + mio.map(function (m, n) {
+    // Il turno di oggi (e quello di domani) subito in vista, senza aprire niente.
+    var ora = new Date(), k = (ora.getDay() + 6) % 7, questa = settimane()[0].t, prossima = settimane()[1].t, oggi = '';
+    var cerca = function (t) { var n = -1; mio.forEach(function (m, i) { if (m.t === t && !m.bozza) n = i; }); return n; };
+    var qui = cerca(questa);
+    if (qui >= 0) {
+      var m0 = mio[qui], c = (m0.mio || [])[k] || '', poi = k < 6 ? [m0, k + 1] : cerca(prossima) >= 0 ? [mio[cerca(prossima)], 0] : null, cp = poi ? (poi[0].mio || [])[poi[1]] || '' : '';
+      oggi = '<button type="button" class="oggi-turno" data-mio="' + qui + '"><span>Oggi, ' + GIORNI[k] + ' ' + ora.getDate() + '</span><b>' + (esc(dettaMia(c, m0.assenze)) || 'Niente in orario') + '</b>' +
+        (poi ? '<small>Domani: ' + (esc(dettaMia(cp, poi[0].assenze)) || 'niente in orario') + '</small>' : '') + '</button>';
+    }
+    return '<h2>Il mio orario</h2>' + oggi + '<div class="pila" style="margin-bottom:18px">' + mio.map(function (m, n) {
       var s = nomi[m.t];
       return '<button type="button" class="carta-orario" data-mio="' + n + '"><b>' + (s ? s.nome : m.t) + '</b><small>' + (s ? s.giorni : '') + '</small>' + (m.bozza ? '<i>Bozza</i>' : '') + '</button>';
     }).join('') + '</div>';
@@ -652,14 +665,15 @@ body.orario .barra .bt{min-height:50px}
     var m = mio && mio[mioAperta];
     if (!m) { passo = 0; return casa(); }
     var s = settimane().filter(function (x) { return x.t === m.t; })[0], lunedi = giorno(m.t), oggi = iso(new Date());
+    var colOggi = m.t === settimane()[0].t ? (new Date().getDay() + 6) % 7 : -1;
     var html = '<h1>Il mio orario</h1><p class="tenue">' + (s ? s.nome + ', ' + s.giorni : m.t) + ' · ' + esc(m.reparto) + '</p>' +
       (m.bozza ? '<p class="segnale">È una bozza, non è definitiva. Se qualcosa non va, dillo subito.</p>' : '') +
       '<div class="miei-giorni">' + GIORNI.map(function (g, k) {
         var c = (m.mio || [])[k] || '', data = new Date(lunedi.getFullYear(), lunedi.getMonth(), lunedi.getDate() + k);
-        return '<div class="' + (c.indexOf('s:') === 0 ? 'assente' : c ? '' : 'vuoto') + (iso(data) === oggi ? ' oggi' : '') + '"><span>' + g + ' ' + data.getDate() + '</span><b>' + (esc(dettaMia(c, m.assenze)) || '—') + '</b></div>';
+        return '<div class="' + (c.indexOf('s:') === 0 ? 'assente' : c ? '' : 'vuoto') + (iso(data) === oggi ? ' oggi' : '') + '"><span>' + (iso(data) === oggi ? 'Oggi, ' + g : g) + ' ' + data.getDate() + '</span><b>' + (esc(dettaMia(c, m.assenze)) || '—') + '</b></div>';
       }).join('') + '</div>';
-    if ((m.altri || []).length) html += '<h2 style="margin-top:22px">Il reparto</h2><div class="larga"><table class="tabella-reparto"><thead><tr><th></th>' + GIORNI.map(function (g) { return '<th>' + g.slice(0, 3) + '</th>'; }).join('') + '</tr></thead><tbody>' +
-      m.altri.map(function (a) { return '<tr><th>' + esc(a[0]) + '</th>' + [0, 1, 2, 3, 4, 5, 6].map(function (k) { return '<td>' + esc(dettaMia((a[1] || [])[k] || '', m.assenze)).replace(' · ', '<br>') + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
+    if ((m.altri || []).length) html += '<h2 style="margin-top:22px">Il reparto</h2><div class="larga"><table class="tabella-reparto"><thead><tr><th></th>' + GIORNI.map(function (g, k) { return '<th' + (k === colOggi ? ' class="oggi-col"' : '') + '>' + g.slice(0, 3) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      m.altri.map(function (a) { return '<tr><th>' + esc(a[0]) + '</th>' + [0, 1, 2, 3, 4, 5, 6].map(function (k) { return '<td' + (k === colOggi ? ' class="oggi-col"' : '') + '>' + esc(dettaMia((a[1] || [])[k] || '', m.assenze)).replace(' · ', '<br>') + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
     pagina.innerHTML = html;
   }
 
