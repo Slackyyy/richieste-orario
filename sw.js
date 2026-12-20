@@ -1,5 +1,5 @@
 // L'app delle richieste si apre anche senza rete (per mandare una richiesta la rete serve).
-const NOME = 'richieste-orario-48';
+const NOME = 'richieste-orario-49';
 const GUSCIO = ['./', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-180.png', 'barlow-600.ttf'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(NOME).then(c => c.addAll(GUSCIO)).then(() => self.skipWaiting())); });
@@ -10,7 +10,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('push', e => {
   let t = {};
   try { t = e.data ? e.data.json() : {}; } catch (x) { /* vuota */ }
-  e.waitUntil(self.registration.showNotification(t.titolo || 'InGrid Orario', { body: t.testo || 'C’è una novità: apri l’app.', icon: 'icon-192.png', badge: 'segno-96.png', tag: 'ingrid' }));
+  e.waitUntil(self.registration.showNotification(t.titolo || 'InGrid Orario', { body: t.testo || 'C’è una novità: apri l’app.', icon: 'icon-192.png', badge: 'segno-96.png', tag: 'ingrid', renotify: true, vibrate: [200, 100, 200] }));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
