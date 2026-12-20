@@ -376,7 +376,7 @@ body.orario .barra .bt{min-height:50px}
 
   var d = null;       // quello che lo script dice del negozio e di chi sei
   var r = null;       // la richiesta che stai compilando
-  var VERSIONE = '1.46'; // cambia insieme al NOME in sw.js
+  var VERSIONE = '1.47'; // cambia insieme al NOME in sw.js
   var passo = 0;      // 0 casa, 1 cosa, 2 quando, 3 perché, 4 inviata
   var pb = null;      // l'orario che chi dirige sta pubblicando dal telefono (passo 11)
   var fe = null;      // il Piano ferie che chi dirige sta guardando (passo 10)
@@ -473,8 +473,8 @@ body.orario .barra .bt{min-height:50px}
   function statoReparto(x, settimana) {
     var rep = repartoTenuto(x.id);
     if (!rep) return [x.persone + (x.persone === 1 ? ' persona' : ' persone'), 'niente', false];
-    var gia = rep.settimane[settimana] || {}, vuote = 0, tutte = rep.persone.length * 7;
-    rep.persone.forEach(function (p) { for (var g = 0; g < 7; g++) if (!(gia[p[0]] || [])[g]) vuote++; });
+    var gia = rep.settimane[settimana] || {}, vuote = 0, suoi = personeIn(rep, settimana), tutte = suoi.length * 7;
+    suoi.forEach(function (p) { for (var g = 0; g < 7; g++) if (!(gia[p[0]] || [])[g]) vuote++; });
     return vuote === 0 ? ['completo', 'fatto', true] : vuote === tutte ? ['da compilare', 'manca-r', false] : [vuote === 1 ? 'manca 1 casella' : 'mancano ' + vuote + ' caselle', 'manca-r', false];
   }
   function casaDirezione() {
@@ -751,7 +751,7 @@ body.orario .barra .bt{min-height:50px}
   }
   function quantiContro() {
     var n = 0;
-    o.rep.persone.forEach(function (p) { o.turni[p[0]].forEach(function (c, g) { if (contro(c, richiesteDi(p[0], g)) === 'no') n++; }); });
+    gente().forEach(function (p) { o.turni[p[0]].forEach(function (c, g) { if (contro(c, richiesteDi(p[0], g)) === 'no') n++; }); });
     return n;
   }
   // L'orario del negozio in un giorno, in minuti; null se è chiuso o non si sa.
@@ -767,7 +767,7 @@ body.orario .barra .bt{min-height:50px}
     var a = o.rep.avvisi, n = negozio(g);
     if (!a || !a.cop || !n) return null;
     var tutti = [], inSettimana = false;
-    o.rep.persone.forEach(function (p) { o.turni[p[0]].forEach(function (c, k) { var pz = pezziDi(c); if (pz.length) inSettimana = true; if (k === g) tutti = tutti.concat(pz); }); });
+    gente().forEach(function (p) { o.turni[p[0]].forEach(function (c, k) { var pz = pezziDi(c); if (pz.length) inSettimana = true; if (k === g) tutti = tutti.concat(pz); }); });
     if (!inSettimana) return null;
     var punti = [n[0], n[1]];
     tutti.forEach(function (p) { [p.da, p.a].forEach(function (x) { if (x > n[0] && x < n[1] && punti.indexOf(x) < 0) punti.push(x); }); });
@@ -800,6 +800,46 @@ body.orario .barra .bt{min-height:50px}
     if (strano) righe.push(['', strano]);
     return righe;
   }
+  // Le persone del reparto in quella settimana: chi è stato spostato altrove non c'è, chi arriva da un altro reparto sì.
+  function personeIn(rep, settimana) {
+    var s = rep.spostati && rep.spostati[settimana];
+    if (!s) return rep.persone || [];
+    var via = s.u || [];
+    return (rep.persone || []).filter(function (p) { return via.indexOf(p[0]) < 0; }).concat(s.e || []);
+  }
+  function gente() { return personeIn(o.rep, o.settimana); }
+  function ospite(chi) { var s = o.rep.spostati && o.rep.spostati[o.settimana]; return !!s && (s.e || []).some(function (p) { return p[0] === chi; }); }
+  // Per chi dirige: spostare la persona in un altro reparto, per questa settimana sola o per sempre.
+  function foglioSposta() {
+    if (!d.direzione || !o.rep.spostati || bloccata()) return '';
+    var altri = (d.reparti || []).filter(function (x) { return x.id !== o.rep.id; });
+    if (!altri.length) return '';
+    if (!o.sposta) return '<button type="button" class="bt piano intero" data-fai="sposta-apri" style="margin-top:14px">Sposta in un altro reparto</button>' +
+      (ospite(o.persona) ? '<p class="tenue" style="margin-top:8px">Qui è solo per questa settimana.</p>' : '');
+    return '<h3 style="margin-top:18px">Sposta in un altro reparto</h3>' +
+      '<select id="sposta-in" class="campo" style="margin-top:8px">' + altri.map(function (x) { return '<option value="' + x.id + '">' + esc(x.nome) + '</option>'; }).join('') + '</select>' +
+      (o.sposta.errore ? '<p class="segnale" role="alert">' + esc(o.sposta.errore) + '</p>' : '') +
+      '<button type="button" class="bt intero" data-fai="sposta-settimana" style="margin-top:12px"' + (o.sposta.attesa ? ' disabled' : '') + '>Solo questa settimana</button>' +
+      '<button type="button" class="bt piano intero" data-fai="sposta-sempre" style="margin-top:8px"' + (o.sposta.attesa ? ' disabled' : '') + '>Per sempre</button>' +
+      '<p class="tenue" style="margin-top:8px">«Solo questa settimana»: dalla prossima torna nel suo reparto. I turni già scritti restano.</p>';
+  }
+  function spostaPersona(sempre) {
+    var dove = document.getElementById('sposta-in'), chi = o.persona, rep = o.rep.id, settimana = o.settimana;
+    if (!dove || !chi || o.sposta.attesa) return;
+    // Quello che non è ancora salvato andrebbe perso nel cambio: prima si salva.
+    if (o.storia.length || ricordo(chiaveBozza())) { o.sposta.errore = 'Prima salva l’orario del reparto, poi sposta.'; return ridisegna(); }
+    o.sposta = { attesa: true, in: dove.value }; ridisegna();
+    chiama('sposta-manda', { persona: chi, reparto: Number(dove.value), settimana: settimana, sempre: !!sempre }).then(function (x) {
+      if (x.fuori) return fuori(x.errore);
+      if (!x.ok) throw new Error(x.errore === 'chiave sbagliata' ? 'Per spostare dal telefono manca l’ultimo script Google.' : (x.errore || 'Non riuscito. Riprova.'));
+      return chiama('orario-apri', { reparto: rep }).then(function (y) {
+        if (!o || o.rep.id !== rep) return;
+        o.persona = null; o.sposta = null;
+        if (y.ok) { o.rep = y.reparto; tieniReparto(y.reparto, false); apriSettimana(settimana); }
+        ridisegna(); preparaReparti();
+      });
+    }).catch(function (x) { if (o && o.sposta) { o.sposta = { errore: x.message || 'Non riuscito. Riprova.' }; ridisegna(); } });
+  }
   function chiaveBozza() { return 'ingrid-bozza-' + o.rep.id + '-' + o.settimana; }
   // La settimana si apre piena: quello che avevi lasciato; altrimenti l'ultima settimana fatta,
   // con sopra quello che in InGrid c'è già per quella settimana (per esempio le ferie).
@@ -815,7 +855,7 @@ body.orario .barra .bt{min-height:50px}
     var cominciata = Object.keys(gia).some(function (k) { return gia[k].some(function (c) { return c && c.indexOf('s:') !== 0; }); });
     if (cominciata && !bozza) base = {};
     o.turni = {};
-    o.rep.persone.forEach(function (p) {
+    gente().forEach(function (p) {
       var b = (bozza || base)[p[0]] || [], g = bozza ? [] : gia[p[0]] || [];
       o.turni[p[0]] = [0, 1, 2, 3, 4, 5, 6].map(function (n) { return g[n] || b[n] || ''; });
     });
@@ -826,7 +866,7 @@ body.orario .barra .bt{min-height:50px}
   function ripartiDa(cosa) {
     tieni();
     var da = cosa === 'vuoto' ? {} : o.rep[cosa] || {}, gia = cosa === 'vuoto' ? {} : o.rep.settimane[o.settimana] || {};
-    o.rep.persone.forEach(function (p) {
+    gente().forEach(function (p) {
       var b = da[p[0]] || [], g = gia[p[0]] || [];
       o.turni[p[0]] = [0, 1, 2, 3, 4, 5, 6].map(function (k) { return g[k] || b[k] || ''; });
     });
@@ -909,7 +949,7 @@ body.orario .barra .bt{min-height:50px}
       html += '<div class="larga"><table class="tabella-turni' + (attivo() && !bloccata() ? ' pronta' : '') + '"><thead><tr><th class="chi"></th>' + GIORNI.map(function (g, k) {
         return '<th' + (k === 6 ? ' class="festa"' : '') + '><button type="button" data-colonna="' + k + '" aria-label="' + g + ' ' + data(k) + '"><span>' + g.slice(0, 3) + '</span><b>' + data(k) + '</b></button></th>';
       }).join('') + '</tr></thead><tbody>' +
-        o.rep.persone.map(function (p) {
+        gente().map(function (p) {
           return '<tr' + (o.primo === p[0] ? ' class="primo"' : '') + '><td class="chi"><button type="button" data-riga="' + p[0] + '">' + esc(p[1]) + conto(p) + '</button></td>' + o.turni[p[0]].map(function (c, k) {
             var detta = casellaDetta(c), classe = !c ? 'niente' : c.indexOf('s:') === 0 ? 'assenza' : tinta(c) + (c.indexOf('+') > 0 && detta.length > 13 ? ' fitta' : '');
             if (o.primaCasella === p[0] + ':' + k) classe += ' scelta';
@@ -918,7 +958,7 @@ body.orario .barra .bt{min-height:50px}
             return '<td><button type="button" class="tc ' + classe + '" data-tc="' + p[0] + ':' + k + '" aria-label="' + esc(p[1] + ', ' + GIORNI[k] + ': ' + (detta || 'da mettere')) + '">' + nellaCasella(c) + '</button></td>';
           }).join('') + '</tr>';
         }).join('') + '</tbody><tfoot><tr><td class="chi">Al lavoro</td>' + GIORNI.map(function (g, k) {
-          return '<td>' + o.rep.persone.filter(function (p) { var c = o.turni[p[0]][k]; return c && c.indexOf('s:') !== 0; }).length + '</td>';
+          return '<td>' + gente().filter(function (p) { var c = o.turni[p[0]][k]; return c && c.indexOf('s:') !== 0; }).length + '</td>';
         }).join('') + '</tr>' + (o.rep.avvisi && o.rep.avvisi.cop ? '<tr class="cop"><td class="chi">Coperture</td>' + GIORNI.map(function (g, k) {
           var b = buchi(k);
           return '<td><button type="button" data-vedi-giorno="' + k + '" aria-label="Coperture di ' + g + '"' + (b ? ' class="' + (b.length ? 'male' : 'bene') + '"' : '') + '>' + (!b ? '–' : b.length ? 'buco' : 'ok') + '</button></td>';
@@ -929,7 +969,7 @@ body.orario .barra .bt{min-height:50px}
         return '<button type="button" class="giorno' + (k === 6 ? ' festa' : '') + '" data-og="' + k + '" aria-pressed="' + (o.giorno === k) + '"><span>' + g.slice(0, 3) + '</span><b>' + data(k) + '</b></button>';
       }).join('') + '</div><div class="due"><button type="button" data-fai="come-ieri"' + (o.giorno ? '' : ' disabled') + '>Come ' + (o.giorno ? GIORNI[o.giorno - 1] : 'ieri') + '</button></div>' +
         (function () { var b = buchi(o.giorno); return !b ? '' : b.length ? '<p class="copertura-giorno male">Reparto scoperto: ' + buchiDetti(b) + '</p>' : '<p class="copertura-giorno bene">Reparto coperto per tutta l’apertura</p>'; })() +
-        '<div class="turni">' + o.rep.persone.map(function (p) {
+        '<div class="turni">' + gente().map(function (p) {
           var c = o.turni[p[0]][o.giorno], detta = casellaDetta(c);
           var note = avvisiCasella(p[0], o.giorno).map(function (x) { return '<small class="nota-riga ' + x[0] + '">' + esc(x[1]) + '</small>'; }).join('');
           return '<button type="button" class="riga-turno' + (o.primo === p[0] ? ' primo' : '') + '" data-chi="' + p[0] + '"><span>' + esc(p[1]) + conto(p) + note + '</span><b class="' + (!c ? 'niente' : c.indexOf('s:') === 0 ? 'assenza' : 'pillola ' + tinta(c)) + '">' + (detta ? esc(detta) : 'da mettere') + '</b></button>';
@@ -951,7 +991,7 @@ body.orario .barra .bt{min-height:50px}
       var m = o.aMano, q = m.ore.length, corta = m.ore.map(oraCorta);
       var scritto = !q ? '– – –' : corta[0] + '–' + (corta[1] || '…') + (q > 2 ? ' · ' + corta[2] + '–' + (corta[3] || '…') : '');
       var chiede = ['A che ora entra?', 'A che ora esce?', 'Se è spezzato, tocca l’ora del rientro.', 'A che ora esce la seconda volta?', 'Orario completo.'][q];
-      var perChi = o.foglio ? o.rep.persone.filter(function (p) { return p[0] === o.foglio; })[0][1] + ', ' + GIORNI[o.giorno] : 'Poi lo metti con un tocco nelle caselle';
+      var perChi = o.foglio ? gente().filter(function (p) { return p[0] === o.foglio; })[0][1] + ', ' + GIORNI[o.giorno] : 'Poi lo metti con un tocco nelle caselle';
       html += '<div class="velo" data-chiudi="1"><div class="foglio" role="dialog" aria-label="Orario nuovo"><h3>Orario nuovo</h3><p class="tenue">' + esc(perChi) + '</p>' +
         '<div class="orologio" id="scritto">' + scritto + '</div><p class="tenue">' + chiede + '</p><div class="griglia ore">' + ore(5, 23.5).map(function (x) {
           var v = due(x), spento = q === 4 || q && (q === 2 ? v < m.ore[1] : v <= m.ore[q - 1]);
@@ -960,12 +1000,12 @@ body.orario .barra .bt{min-height:50px}
         (mieiTurni().length && !q ? '<button type="button" data-fai="togli-turni">Togli un turno salvato</button>' : '') + '</div>' +
         (q === 2 || q === 4 ? '<button type="button" class="bt intero" data-fai="metti-a-mano" style="margin-top:14px">' + (o.foglio ? 'Metti ' : 'Usa ') + scritto + '</button>' : '') + '</div></div>';
     } else if (o.persona) {
-      var lei = o.rep.persone.filter(function (p) { return p[0] === o.persona; })[0];
+      var lei = gente().filter(function (p) { return p[0] === o.persona; })[0];
       html += '<div class="velo" data-chiudi="1"><div class="foglio" role="dialog" aria-label="La settimana di una persona"><h3>' + esc(lei[1]) + '</h3><p class="tenue">Tutta la sua settimana. Se sbagli, c’è «Annulla».</p>' +
         '<div class="turni" style="margin-top:10px"><button type="button" class="riga-turno" data-fai="svuota-persona"><span>Svuota tutti i suoi orari</span></button></div>' +
-        '<p class="tenue" style="margin-top:10px">Per darle lo stesso turno tutta la settimana: scegli il turno in basso, poi tocca il suo nome.</p></div></div>';
+        '<p class="tenue" style="margin-top:10px">Per darle lo stesso turno tutta la settimana: scegli il turno in basso, poi tocca il suo nome.</p>' + foglioSposta() + '</div></div>';
     } else if (o.foglio) {
-      var chi = o.rep.persone.filter(function (p) { return p[0] === o.foglio; })[0], adesso = o.turni[o.foglio][o.giorno];
+      var chi = gente().filter(function (p) { return p[0] === o.foglio; })[0], adesso = o.turni[o.foglio][o.giorno];
       html += '<div class="velo" data-chiudi="1"><div class="foglio" role="dialog" aria-label="Scegli il turno"><h3>' + esc(chi[1]) + '</h3><p class="tenue">' + GIORNI[o.giorno] + (adesso ? ', adesso ' + esc(casellaDetta(adesso)) : '') + '</p>' +
         (function () { var a = avvisiCasella(o.foglio, o.giorno); return a.length ? '<ul class="avvisi-foglio">' + a.map(function (x) { return '<li class="' + x[0] + '">' + esc(x[1]) + '</li>'; }).join('') + '</ul>' : ''; })() +
         '<button type="button" class="interruttore" data-fai="tutta" aria-pressed="' + !!o.tutta + '">Stesso turno per tutta la settimana</button>' +
@@ -1031,7 +1071,7 @@ body.orario .barra .bt{min-height:50px}
     if (an && an.url) { try { URL.revokeObjectURL(an.url); } catch (x) { /* non importa */ } }
     var qui = an = { settimana: o.settimana, nome: o.rep.nome, giorni: giorni, blob: null, url: '', errore: '' };
     var turni = {};
-    o.rep.persone.forEach(function (p) { turni[p[0]] = (o.turni[p[0]] || []).slice(); });
+    gente().forEach(function (p) { turni[p[0]] = (o.turni[p[0]] || []).slice(); });
     var rep = o.rep, fai = function () {
       var tengo = pb, tela;
       pb = { settimana: qui.settimana, reparti: [rep], turni: turni, anteprima: true };
@@ -1067,7 +1107,7 @@ body.orario .barra .bt{min-height:50px}
       try { bozza = JSON.parse(ricordo('ingrid-bozza-' + r.id + '-' + w) || 'null'); } catch (x) { /* non c'è */ }
       bozza = bozza && bozza.t && bozza.g === JSON.stringify(gia) ? bozza.t : null;
       if (bozza) cambiati++;
-      (r.persone || []).forEach(function (p) {
+      personeIn(r, w).forEach(function (p) {
         var suoi = (bozza || gia)[p[0]] || [];
         turni[p[0]] = [0, 1, 2, 3, 4, 5, 6].map(function (g) { if (!suoi[g]) vuote++; return suoi[g] || ''; });
       });
@@ -1077,8 +1117,8 @@ body.orario .barra .bt{min-height:50px}
   // L'immagine dell'orario, da mandare su WhatsApp: tutti i reparti, una riga a testa.
   function disegnaOrario() {
     var L = 270, C = 150, M = 26, alto = 50, fascia = 40, testa = 128, colonne = 54;
-    var reparti = pb.reparti.filter(function (r) { return (r.persone || []).length; }), righe = 0;
-    reparti.forEach(function (r) { righe += r.persone.length; });
+    var reparti = pb.reparti.filter(function (r) { return personeIn(r, pb.settimana).length; }), righe = 0;
+    reparti.forEach(function (r) { righe += personeIn(r, pb.settimana).length; });
     var W = M * 2 + L + C * 7, H = testa + colonne + reparti.length * fascia + righe * alto + M;
     var tela = document.createElement('canvas'); tela.width = W; tela.height = H;
     var x = tela.getContext('2d'), lunedi = giorno(pb.settimana), scelta = settimane().filter(function (s) { return s.t === pb.settimana; })[0];
@@ -1101,7 +1141,7 @@ body.orario .barra .bt{min-height:50px}
       x.fillStyle = '#e9eef4'; x.fillRect(M, y, W - M * 2, fascia);
       x.fillStyle = '#14213a'; x.textAlign = 'left'; carattere(600, 24); x.fillText(String(r.nome || '').toUpperCase(), M + 12, y + fascia / 2 + 1);
       y += fascia;
-      r.persone.forEach(function (p) {
+      personeIn(r, pb.settimana).forEach(function (p) {
         x.fillStyle = '#17202e'; x.textAlign = 'left'; carattere(500, 24);
         var nome = p[1]; while (nome.length > 3 && x.measureText(nome).width > L - 22) nome = nome.slice(0, -2) + '…';
         x.fillText(nome, M + 12, y + alto / 2 + 1);
@@ -1610,7 +1650,7 @@ body.orario .barra .bt{min-height:50px}
     }
     if (e.target.dataset && e.target.dataset.chiudiInfo) return informazioni(false);
     // Toccare fuori dal foglio dei turni lo chiude.
-    if (o && (o.foglio || o.aMano || o.togli || o.riparti || o.persona) && e.target.dataset && e.target.dataset.chiudi) { o.togli = false; o.riparti = false; o.persona = null; o.foglio = null; o.aMano = false; o.tutta = false; return ridisegna(); }
+    if (o && (o.foglio || o.aMano || o.togli || o.riparti || o.persona) && e.target.dataset && e.target.dataset.chiudi) { o.togli = false; o.riparti = false; o.persona = null; o.sposta = null; o.foglio = null; o.aMano = false; o.tutta = false; return ridisegna(); }
     if (passo === 10 && fe && (fe.form || fe.scelto) && e.target.dataset && e.target.dataset.chiudiFe) { fe.form = null; fe.scelto = null; fe.errore = ''; return ridisegna(); }
     var b = e.target.closest('button');
     if (!b || !d) return;
@@ -1665,6 +1705,9 @@ body.orario .barra .bt{min-height:50px}
       if (q.fai === 'togli-turni') { o.togli = true; o.aMano = false; return ridisegna(); }
       if (q.fai === 'chiudi-togli') { o.togli = false; return ridisegna(); }
       if (q.via) { ricordo(chiaveMiei(), JSON.stringify(mieiTurni().filter(function (x) { return x !== q.via; }))); if (o.pennello === q.via) o.pennello = null; return ridisegna(); }
+      if (q.fai === 'sposta-apri') { o.sposta = {}; return ridisegna(); }
+      if (q.fai === 'sposta-settimana') return spostaPersona(false);
+      if (q.fai === 'sposta-sempre') return spostaPersona(true);
       if (q.fai === 'svuota-persona') { var via = o.persona || o.foglio; tieni(); o.turni[via] = ['', '', '', '', '', '', '']; o.persona = null; o.foglio = null; o.aMano = false; o.tutta = false; salvaBozza(); return ridisegna(); }
       if (q.fai === 'nuovo-turno') { o.foglio = null; o.aMano = { ore: [], mezza: false }; return ridisegna(); }
       if (q.chi) { if (scambia()) return scegliPerScambio(Number(q.chi)); if (attivo()) return pennella(Number(q.chi), o.giorno); o.foglio = Number(q.chi); o.aMano = false; o.tutta = false; return ridisegna(); }
@@ -1776,7 +1819,7 @@ body.orario .barra .bt{min-height:50px}
         // Telefono e PC restano uguali: le caselle cambiate dal PC arrivano qui da sole. Solo dove
         // la stessa casella l'hai cambiata anche tu e non l'hai ancora salvata resta la tua, e si dice.
         var nuovi = {}, contese = 0, arrivate = 0;
-        o.rep.persone.forEach(function (q) {
+        gente().forEach(function (q) {
           var mia = o.turni[q[0]], a = prima[q[0]] || [], b = dopo[q[0]] || [];
           nuovi[q[0]] = [0, 1, 2, 3, 4, 5, 6].map(function (g) {
             var pa = a[g] || '', pb = b[g] || '';
