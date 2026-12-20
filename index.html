@@ -388,7 +388,7 @@ body.orario .barra .bt{min-height:50px}
 
   var d = null;       // quello che lo script dice del negozio e di chi sei
   var r = null;       // la richiesta che stai compilando
-  var VERSIONE = '1.54'; // cambia insieme al NOME in sw.js
+  var VERSIONE = '1.55'; // cambia insieme al NOME in sw.js
   var passo = 0;      // 0 casa, 1 cosa, 2 quando, 3 perché, 4 inviata
   var pb = null;      // l'orario che chi dirige sta pubblicando dal telefono (passo 11)
   var fe = null;      // il Piano ferie che chi dirige sta guardando (passo 10)
@@ -544,7 +544,7 @@ body.orario .barra .bt{min-height:50px}
     if (primaVolta()) return;
     if (d.direzione) return casaDirezione();
     var e = passate(), capo = !!d.reparto; // i capireparto non mandano richieste per l'orario (lo compilano loro): solo le ferie
-    var html = riquadroInstalla() + '<h1>Ciao ' + esc(d.nome.replace(/\s*[(\[].*$/, '').trim().split(' ').slice(-1)[0] || d.nome) + '</h1>' + (d.testo && !capo ? '<p class="segnale">' + esc(d.testo) + '</p>' : '') + riquadroNotifiche() + riquadroMio() + riquadroCambi();
+    var html = riquadroInstalla() + '<h1>Ciao ' + esc(d.nome.replace(/\s*[(\[].*$/, '').trim().split(' ').slice(-1)[0] || d.nome) + '</h1>' + riquadroNotifiche() + riquadroMio() + riquadroCambi();
     if (!capo) html += d.aperto ? '<button type="button" class="bt intero" data-fai="nuova">Nuova richiesta</button>'
       : '<button type="button" class="bt intero" disabled>Nuova richiesta</button><p class="chiuso"><b>Al momento non si accettano richieste.</b> Quando riaprono, il pulsante torna attivo.</p>';
     if (capo) html += '<button type="button" class="bt intero" data-fai="orario">Compila l’orario del reparto</button>';
@@ -678,7 +678,8 @@ body.orario .barra .bt{min-height:50px}
   }
 
   function passoCosa() {
-    pagina.innerHTML = bigliettoInCorso() + '<h2>Cosa ti serve</h2><div class="scelte">' + scelte.map(function (s, n) {
+    // Le regole del negozio per le richieste si leggono qui, quando se ne comincia una.
+    pagina.innerHTML = bigliettoInCorso() + (d.testo ? '<p class="segnale">' + esc(d.testo) + '</p>' : '') + '<h2>Cosa ti serve</h2><div class="scelte">' + scelte.map(function (s, n) {
       return '<button type="button" class="scelta" data-cosa="' + n + '" aria-pressed="' + (r.s === s) + '">' + esc(s.t) + '</button>';
     }).join('') + '</div>';
   }
