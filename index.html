@@ -67,6 +67,14 @@ p{margin:0 0 12px}
 @media (prefers-reduced-motion:no-preference){.timbro.nuovo{animation:timbra .45s cubic-bezier(.2,1.6,.4,1) both}}
 @keyframes timbra{from{transform:rotate(-8deg) scale(2.2);opacity:0}to{transform:rotate(-8deg) scale(1);opacity:1}}
 .pila{display:grid;gap:10px}
+.dove{display:flex;gap:8px;margin:10px 0 4px}.dove button{flex:1;border:1.5px solid #cbd5e1;background:#fff;border-radius:12px;padding:13px 4px;font:600 15px/1.1 system-ui,sans-serif;color:var(--inchiostro)}
+.dove button[aria-pressed=true]{background:var(--inchiostro);color:#fff;border-color:var(--inchiostro)}
+.carta-orario{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:#fff;border-radius:14px;padding:16px;box-shadow:0 1px 3px rgba(16,32,58,.12);font:inherit;color:inherit}
+.carta-orario b{font-size:17px}.carta-orario small{color:#5d6b7c;flex:1}.carta-orario i{font-style:normal;font-weight:700;font-size:12px;background:#fef3c7;color:#b45309;border-radius:6px;padding:3px 8px}
+.miei-giorni{display:grid;gap:8px;margin-top:14px}.miei-giorni div{display:flex;justify-content:space-between;align-items:center;background:#fff;border-radius:12px;padding:13px 16px;box-shadow:0 1px 2px rgba(16,32,58,.08)}
+.miei-giorni span{text-transform:capitalize;color:#5d6b7c}.miei-giorni b{font-size:19px}.miei-giorni .oggi{outline:2px solid #fabe14}.miei-giorni .assente b{color:#15803d}.miei-giorni .vuoto b{color:#94a3b8}
+.tabella-reparto{border-collapse:collapse;font-size:13px;background:#fff;border-radius:10px}.tabella-reparto th,.tabella-reparto td{border:1px solid #e2e8f0;padding:6px 7px;text-align:center;white-space:nowrap}
+.tabella-reparto tbody th{text-align:left;font-weight:600;position:sticky;left:0;background:#fff}.tabella-reparto thead th{background:#f1f5f9;text-transform:capitalize}
 .persona-ferie{background:var(--carta);border-radius:12px;box-shadow:var(--ombra);padding:11px 14px;margin-bottom:8px}
 .persona-ferie b{display:block;font:600 19px/1.15 Barlow,system-ui,sans-serif}
 .persona-ferie small{display:block;color:var(--tenue);font-size:13px;margin-top:1px}
@@ -376,7 +384,7 @@ body.orario .barra .bt{min-height:50px}
 
   var d = null;       // quello che lo script dice del negozio e di chi sei
   var r = null;       // la richiesta che stai compilando
-  var VERSIONE = '1.50'; // cambia insieme al NOME in sw.js
+  var VERSIONE = '1.51'; // cambia insieme al NOME in sw.js
   var passo = 0;      // 0 casa, 1 cosa, 2 quando, 3 perché, 4 inviata
   var pb = null;      // l'orario che chi dirige sta pubblicando dal telefono (passo 11)
   var fe = null;      // il Piano ferie che chi dirige sta guardando (passo 10)
@@ -479,7 +487,7 @@ body.orario .barra .bt{min-height:50px}
   }
   function casaDirezione() {
     var prossima = settimane()[1], daFare = 0;
-    var html = riquadroInstalla() + '<h1>Orario dei reparti</h1><p class="tenue">Settimana prossima, ' + prossima.giorni + '. Compila i reparti; quando sono pronti, pubblica dal pulsante in fondo.</p>';
+    var html = riquadroInstalla() + '<h1>Orario dei reparti</h1><p class="tenue">Settimana prossima, ' + prossima.giorni + '. Compila i reparti; quando sono pronti, invia l’orario dal pulsante in fondo.</p>' + riquadroNotifiche() + riquadroMio();
     html += d.reparti.length ? '<div class="turni" style="margin-top:14px">' + d.reparti.map(function (x) {
       var s = statoReparto(x, prossima.t);
       if (!s[2]) daFare++;
@@ -497,7 +505,7 @@ body.orario .barra .bt{min-height:50px}
     pagina.innerHTML = html;
     barra.hidden = !d.pubblica;
     if (d.pubblica) barra.innerHTML = '<p class="manca">' + (!d.reparti.length ? '' : daFare ? (daFare === 1 ? 'Un reparto ha ancora caselle vuote' : daFare + ' reparti hanno ancora caselle vuote') : 'Tutti i reparti sono compilati') + '</p>' +
-      '<div><button type="button" class="bt intero" data-fai="pubblica">Pubblica e manda l’orario</button></div>';
+      '<div><button type="button" class="bt intero" data-fai="pubblica">Invia l’orario</button></div>';
   }
   // Dove la direzione ha cambiato l'orario mandato dal caporeparto: casella per casella, finché non dice «Ho visto».
   function turnoDetto(c) {
@@ -532,7 +540,7 @@ body.orario .barra .bt{min-height:50px}
     if (primaVolta()) return;
     if (d.direzione) return casaDirezione();
     var e = passate(), capo = !!d.reparto; // i capireparto non mandano richieste per l'orario (lo compilano loro): solo le ferie
-    var html = riquadroInstalla() + '<h1>Ciao ' + esc(d.nome.split(' ').slice(-1)[0]) + '</h1>' + (d.testo && !capo ? '<p class="segnale">' + esc(d.testo) + '</p>' : '') + riquadroCambi();
+    var html = riquadroInstalla() + '<h1>Ciao ' + esc(d.nome.split(' ').slice(-1)[0]) + '</h1>' + (d.testo && !capo ? '<p class="segnale">' + esc(d.testo) + '</p>' : '') + riquadroNotifiche() + riquadroMio() + riquadroCambi();
     if (!capo) html += d.aperto ? '<button type="button" class="bt intero" data-fai="nuova">Nuova richiesta</button>'
       : '<button type="button" class="bt intero" disabled>Nuova richiesta</button><p class="chiuso"><b>Al momento non si accettano richieste.</b> Quando riaprono, il pulsante torna attivo.</p>';
     if (capo) html += '<button type="button" class="bt intero" data-fai="orario">Compila l’orario del reparto</button>';
@@ -561,10 +569,9 @@ body.orario .barra .bt{min-height:50px}
 
   // ---------- le notifiche ----------
   // Il telefono chiede il permesso e lascia allo script Google il suo indirizzo: da lì parte subito una prova.
-  // Per ora solo per chi dirige: è la prova.
   var CHIAVE_NOTIFICHE = window.INGRID_NOTIFICHE || '', nt = { stato: '', testo: '' };
   function bloccoNotifiche() {
-    if (!CHIAVE_NOTIFICHE || CHIAVE_NOTIFICHE.indexOf('@@') === 0 || !accesso || !d || !d.direzione) return '';
+    if (!CHIAVE_NOTIFICHE || CHIAVE_NOTIFICHE.indexOf('@@') === 0 || !accesso || !d) return '';
     if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window))
       return '<p class="tenue">' + (iPhone && !installata ? 'Per le notifiche su iPhone aggiungi prima l’app alla schermata Home, poi aprila da lì.' : 'Questo telefono non riceve le notifiche.') + '</p>';
     if (Notification.permission === 'denied') return '<p class="tenue">Le notifiche sono bloccate: riattivale dalle impostazioni del telefono.</p>';
@@ -573,7 +580,7 @@ body.orario .barra .bt{min-height:50px}
   }
   function chiaveInByte(t) { var s = atob(t.replace(/-/g, '+').replace(/_/g, '/')), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
   function attivaNotifiche() {
-    var detto = function (stato, testo) { nt = { stato: stato, testo: testo }; if (document.getElementById('info')) informazioni(true); };
+    var detto = function (stato, testo) { nt = { stato: stato, testo: testo }; if (document.getElementById('info')) informazioni(true); else if (passo === 0) ridisegna(); };
     detto('attesa', 'Un momento…');
     Promise.resolve(Notification.requestPermission()).then(function (p) {
       if (p !== 'granted') throw new Error('Non hai dato il permesso.');
@@ -583,7 +590,75 @@ body.orario .barra .bt{min-height:50px}
     }).then(function (s) { return chiama('notifiche-attiva', { indirizzo: s.endpoint }, true); }).then(function (x) {
       if (!x.ok) throw new Error(x.errore === 'chiave sbagliata' ? 'Le notifiche non sono ancora pronte: manca l’ultimo script Google.' : (x.errore || 'Non riuscito. Riprova.'));
       detto('fatto', 'Fatto. Tra qualche secondo arriva una notifica di prova.');
-    }).catch(function (x) { detto('errore', x.message || 'Non riuscito. Riprova.'); });
+    }).catch(function (x) {
+      // Brave tiene spente le notifiche finché non si accende una sua voce.
+      detto('errore', navigator.brave && !/permesso|script/.test(x.message || '') ? 'Con Brave serve un passaggio: Impostazioni di Brave › Privacy e sicurezza › accendi «Usa i servizi Google per la messaggistica push», poi riprova.' : (x.message || 'Non riuscito. Riprova.'));
+    });
+  }
+  // Nella prima schermata, finché non si è scelto: un tocco e si attivano.
+  function riquadroNotifiche() {
+    if (!CHIAVE_NOTIFICHE || CHIAVE_NOTIFICHE.indexOf('@@') === 0 || !accesso || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return '';
+    if (Notification.permission !== 'default' && nt.stato !== 'errore') return '';
+    if (ricordo('ingrid-notifiche-no')) return '';
+    return '<div class="installa"><div><b>Attiva le notifiche</b>' + (nt.stato === 'errore' ? esc(nt.testo) : 'Ti avvisa quando esce l’orario.') + '</div><button type="button" data-notifiche="1"' + (nt.stato === 'attesa' ? ' disabled' : '') + '>Attiva</button></div>';
+  }
+  // Chi le ha già attive rinnova ogni giorno il suo indirizzo, in silenzio: se il telefono lo cambia, le notifiche non si perdono.
+  function rinnovaNotifiche() {
+    if (!CHIAVE_NOTIFICHE || CHIAVE_NOTIFICHE.indexOf('@@') === 0 || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window) || Notification.permission !== 'granted') return;
+    var oggi = iso(new Date());
+    if (ricordo('ingrid-notifiche-rinnovo') === oggi) return;
+    navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (s) {
+      if (!s) return;
+      return chiama('notifiche-attiva', { indirizzo: s.endpoint, zitta: true }, true).then(function (x) { if (x.ok) ricordo('ingrid-notifiche-rinnovo', oggi); });
+    }).catch(function () { /* si riprova domani */ });
+  }
+
+  // ---------- dove mandare l'orario o la bozza: nell'app, su WhatsApp, o tutti e due ----------
+  function doveScelta() { var k = ricordo('ingrid-invio') || 'tutti'; return ['app', 'whatsapp', 'tutti'].indexOf(k) < 0 ? 'tutti' : k; }
+  function doveBottoni() {
+    var k = doveScelta();
+    return '<div class="dove">' + [['app', 'Nell’app'], ['whatsapp', 'WhatsApp'], ['tutti', 'Tutti e due']].map(function (x) { return '<button type="button" data-dove="' + x[0] + '" aria-pressed="' + (k === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>';
+  }
+
+  // ---------- il mio orario: quello inviato nell'app, e la bozza del mio reparto ----------
+  var mio = null, mioAperta = 0;
+  try { var mioTenuto = JSON.parse(ricordo('ingrid-mio') || 'null'); if (mioTenuto && mioTenuto.di === accesso) mio = mioTenuto.s; } catch (x) { /* si aspetta la rete */ }
+  function dettaMia(c, assenze) {
+    if (!c) return '';
+    if (c.indexOf('s:') === 0) { var a = (assenze || []).filter(function (x) { return x[0] === c.slice(2); })[0]; return a ? a[1] : c.slice(2); }
+    return c.split('+').map(function (p) { var q = p.split('-'); return oraCorta(q[0]) + '–' + oraCorta(q[1] || ''); }).join(' · ');
+  }
+  function caricaMio() {
+    if (!accesso || !d) return;
+    chiama('orario-mio', null, true).then(function (x) {
+      if (!x.ok || !x.settimane) return;
+      var prima = JSON.stringify(mio || []);
+      mio = x.settimane; ricordo('ingrid-mio', JSON.stringify({ di: accesso, s: mio }));
+      if (JSON.stringify(mio) !== prima && (passo === 0 || passo === 12) && !document.querySelector('.velo')) ridisegna();
+    }).catch(function () { /* resta quello che c'era */ });
+  }
+  function riquadroMio() {
+    if (!mio || !mio.length) return '';
+    var nomi = {};
+    settimane().forEach(function (s) { nomi[s.t] = s; });
+    return '<h2>Il mio orario</h2><div class="pila" style="margin-bottom:18px">' + mio.map(function (m, n) {
+      var s = nomi[m.t];
+      return '<button type="button" class="carta-orario" data-mio="' + n + '"><b>' + (s ? s.nome : m.t) + '</b><small>' + (s ? s.giorni : '') + '</small>' + (m.bozza ? '<i>Bozza</i>' : '') + '</button>';
+    }).join('') + '</div>';
+  }
+  function passoMio() {
+    var m = mio && mio[mioAperta];
+    if (!m) { passo = 0; return casa(); }
+    var s = settimane().filter(function (x) { return x.t === m.t; })[0], lunedi = giorno(m.t), oggi = iso(new Date());
+    var html = '<h1>Il mio orario</h1><p class="tenue">' + (s ? s.nome + ', ' + s.giorni : m.t) + ' · ' + esc(m.reparto) + '</p>' +
+      (m.bozza ? '<p class="segnale">È una bozza, non è definitiva. Se qualcosa non va, dillo subito.</p>' : '') +
+      '<div class="miei-giorni">' + GIORNI.map(function (g, k) {
+        var c = (m.mio || [])[k] || '', data = new Date(lunedi.getFullYear(), lunedi.getMonth(), lunedi.getDate() + k);
+        return '<div class="' + (c.indexOf('s:') === 0 ? 'assente' : c ? '' : 'vuoto') + (iso(data) === oggi ? ' oggi' : '') + '"><span>' + g + ' ' + data.getDate() + '</span><b>' + (esc(dettaMia(c, m.assenze)) || '—') + '</b></div>';
+      }).join('') + '</div>';
+    if ((m.altri || []).length) html += '<h2 style="margin-top:22px">Il reparto</h2><div class="larga"><table class="tabella-reparto"><thead><tr><th></th>' + GIORNI.map(function (g) { return '<th>' + g.slice(0, 3) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      m.altri.map(function (a) { return '<tr><th>' + esc(a[0]) + '</th>' + [0, 1, 2, 3, 4, 5, 6].map(function (k) { return '<td>' + esc(dettaMia((a[1] || [])[k] || '', m.assenze)).replace(' · ', '<br>') + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
+    pagina.innerHTML = html;
   }
 
   function passoCosa() {
@@ -944,7 +1019,7 @@ body.orario .barra .bt{min-height:50px}
       '<button type="button" data-pn="" aria-pressed="' + (o.pennello === '') + '" aria-label="Gomma: cancella le caselle che tocchi">' + segno('M19 20H8.5l-4.2-4.3a1 1 0 0 1 0-1.4l10-10a1 1 0 0 1 1.4 0l5 5a1 1 0 0 1 0 1.4L11.5 20M18 13.3 11.7 7') + 'Gomma</button>' +
       '<button type="button" data-pn="' + SCAMBIO + '" aria-pressed="' + scambia() + '" aria-label="Scambia due persone">' + segno('M7 4 3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7') + 'Scambia</button>' +
       '<button type="button" data-vista="' + (o.tabella ? 'giorno' : 'tabella') + '">' + (o.tabella ? segno('M4 6h16M4 12h16M4 18h16') + 'Per giorno' : segno('M4 5h16v14H4zM4 10h16M9.3 5v14M14.7 5v14') + 'Settimana') + '</button></div>';
-    if (bloccata()) html = html.slice(0, html.indexOf('<div class="attrezzi">')) + '<p class="segnale">Questo orario è pubblicato.</p>';
+    if (bloccata()) html = html.slice(0, html.indexOf('<div class="attrezzi">')) + '<p class="segnale">Questo orario è già inviato.</p>';
     if (o.tabella) {
       html += '<div class="larga"><table class="tabella-turni' + (attivo() && !bloccata() ? ' pronta' : '') + '"><thead><tr><th class="chi"></th>' + GIORNI.map(function (g, k) {
         return '<th' + (k === 6 ? ' class="festa"' : '') + '><button type="button" data-colonna="' + k + '" aria-label="' + g + ' ' + data(k) + '"><span>' + g.slice(0, 3) + '</span><b>' + data(k) + '</b></button></th>';
@@ -1069,7 +1144,7 @@ body.orario .barra .bt{min-height:50px}
   var an = null;
   function preparaAnteprima(giorni) {
     if (an && an.url) { try { URL.revokeObjectURL(an.url); } catch (x) { /* non importa */ } }
-    var qui = an = { settimana: o.settimana, nome: o.rep.nome, giorni: giorni, blob: null, url: '', errore: '' };
+    var qui = an = { settimana: o.settimana, nome: o.rep.nome, giorni: giorni, blob: null, url: '', errore: '', rep: o.rep.id, puoApp: Array.isArray(o.rep.bozze), detto: '' };
     var turni = {};
     gente().forEach(function (p) { turni[p[0]] = (o.turni[p[0]] || []).slice(); });
     var rep = o.rep, fai = function () {
@@ -1083,16 +1158,30 @@ body.orario .barra .bt{min-height:50px}
   function mostraAnteprima() {
     var posto = document.getElementById('anteprima-reparto');
     if (!posto || !an || !an.url) return;
-    posto.innerHTML = '<h2 style="margin-top:22px">Fallo vedere al reparto<small>Un’anteprima solo di ' + esc(an.nome) + ', non definitiva. Non pubblica niente.</small></h2>' +
-      (an.errore ? '<p class="segnale" role="alert">' + esc(an.errore) + '</p>' : '') +
-      '<button type="button" class="bt intero verde" data-fai="anteprima-whatsapp">Manda l’anteprima su WhatsApp</button>' +
+    posto.innerHTML = '<h2 style="margin-top:22px">Invia la bozza al reparto<small>La vede solo ' + esc(an.nome) + ', con scritto «Bozza». L’orario di tutti lo invii dopo.</small></h2>' +
+      (an.puoApp ? doveBottoni() : '') +
+      (an.errore ? '<p class="segnale" role="alert">' + esc(an.errore) + '</p>' : '') + (an.detto ? '<p class="tenue" role="status">' + esc(an.detto) + '</p>' : '') +
+      '<button type="button" class="bt intero verde" data-fai="anteprima-whatsapp"' + (an.attesa ? ' disabled' : '') + '>Invia la bozza</button>' +
       '<img class="anteprima" alt="Anteprima dell’orario" src="' + an.url + '">';
+  }
+  // La bozza parte dove si è scelto: nell'app (solo al reparto), su WhatsApp, o tutti e due.
+  function mandaBozza() {
+    if (!an || !an.blob || an.attesa) return;
+    var dove = an.puoApp ? doveScelta() : 'whatsapp', qui = an;
+    if (dove !== 'app') mandaAnteprima(); // subito, finché vale il tocco: il telefono apre «Condividi» solo così
+    if (dove === 'whatsapp') return;
+    an.attesa = true; an.detto = 'Invio…'; mostraAnteprima();
+    chiama('bozza-manda', { reparto: an.rep, settimana: an.settimana }, true).then(function (x) {
+      if (x.fuori) return fuori(x.errore);
+      if (!x.ok) throw new Error(x.errore === 'chiave sbagliata' ? 'Per mandarla nell’app manca l’ultimo script Google.' : (x.errore || 'Non riuscito. Riprova.'));
+      qui.attesa = false; qui.detto = 'Bozza inviata nell’app' + (x.partite ? ': notifica a ' + (x.partite === 1 ? 'un telefono' : x.partite + ' telefoni') : '') + '.'; if (an === qui) mostraAnteprima();
+    }).catch(function (x) { qui.attesa = false; qui.detto = ''; qui.errore = x.message; if (an === qui) mostraAnteprima(); });
   }
   function mandaAnteprima() {
     if (!an || !an.blob) return;
     var file = new File([an.blob], 'anteprima-' + an.settimana + '.png', { type: 'image/png' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      navigator.share({ files: [file], text: 'Anteprima orario ' + an.nome + ', ' + an.giorni + '. Non è definitivo: se qualcosa non va ditemelo.' }).catch(function () { /* ha chiuso il foglio */ });
+      navigator.share({ files: [file], text: 'Bozza orario ' + an.nome + ', ' + an.giorni + '. Non è definitivo: se qualcosa non va ditemelo.' }).catch(function () { /* ha chiuso il foglio */ });
       return;
     }
     var a = document.createElement('a'); a.href = an.url; a.download = file.name; document.body.appendChild(a); a.click(); a.parentNode.removeChild(a);
@@ -1130,7 +1219,7 @@ body.orario .barra .bt{min-height:50px}
     x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
     x.fillStyle = '#14213a'; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
     carattere(600, 50); x.fillText(d.negozio || 'Orario', M, 62);
-    carattere(500, 30); x.fillStyle = pb.anteprima ? '#b45309' : '#5d6b7c'; x.fillText((pb.anteprima ? 'ANTEPRIMA, non definitivo · ' : 'Orario ') + (scelta ? scelta.giorni : pb.settimana), M, 104);
+    carattere(500, 30); x.fillStyle = pb.anteprima ? '#b45309' : '#5d6b7c'; x.fillText((pb.anteprima ? 'BOZZA, non definitivo · ' : 'Orario ') + (scelta ? scelta.giorni : pb.settimana), M, 104);
     var y = testa;
     x.fillStyle = '#14213a'; x.fillRect(M, y, W - M * 2, colonne);
     x.textAlign = 'center'; x.textBaseline = 'middle'; carattere(600, 26);
@@ -1219,18 +1308,20 @@ body.orario .barra .bt{min-height:50px}
     var tutte = settimane(), quale = 0;
     tutte.forEach(function (s, k) { if (s.t === pb.settimana) quale = k; });
     if (pb.fatto) {
-      pagina.innerHTML = '<h1>Orario pubblicato</h1><p class="tenue">' + tutte[quale].nome + ', ' + tutte[quale].giorni + '. InGrid lo mette nella griglia e lo segna pubblicato appena si apre sul PC.</p>' +
+      var conApp = pb.inviato !== 'whatsapp', conWA = pb.inviato !== 'app';
+      pagina.innerHTML = '<h1>Orario inviato</h1><p class="tenue">' + tutte[quale].nome + ', ' + tutte[quale].giorni + '.' + (conApp ? ' Nell’app lo vedono già tutti' + (pb.partite ? ', e la notifica è arrivata a ' + (pb.partite === 1 ? 'un telefono' : pb.partite + ' telefoni') : '') + '.' : '') + '</p>' +
         (pb.errore ? '<p class="segnale" role="alert">' + esc(pb.errore) + '</p>' : '') +
-        '<button type="button" class="bt intero verde" data-fai="pubblica-whatsapp" style="margin-top:14px">Manda su WhatsApp</button>' +
-        '<p class="tenue" style="margin-top:10px">Si apre WhatsApp sul tuo telefono: scegli il gruppo e invia. Parte dal tuo numero.</p>' + (pb.url ? '<img class="anteprima" alt="L’orario pubblicato" src="' + pb.url + '">' : '');
+        (conWA ? '<button type="button" class="bt intero verde" data-fai="pubblica-whatsapp" style="margin-top:14px">Manda su WhatsApp</button>' +
+        '<p class="tenue" style="margin-top:10px">Scegli il gruppo e invia: parte il PDF, dal tuo numero.</p>' : '') + (pb.url ? '<img class="anteprima" alt="L’orario pubblicato" src="' + pb.url + '">' : '');
       return;
     }
     var freccia = function (k, segno, detto) { return '<button type="button" aria-label="' + detto + '"' + (tutte[k] ? ' data-pw="' + tutte[k].t + '"' : ' disabled') + '>' + segno + '</button>'; };
-    var html = '<h1>Pubblica l’orario</h1><div class="cambia-settimana">' + freccia(quale - 1, '‹', 'Settimana prima') + '<div><b>' + tutte[quale].nome + '</b><small>' + tutte[quale].giorni + '</small></div>' + freccia(quale + 1, '›', 'Settimana dopo') + '</div>';
+    var html = '<h1>Invia l’orario</h1><div class="cambia-settimana">' + freccia(quale - 1, '‹', 'Settimana prima') + '<div><b>' + tutte[quale].nome + '</b><small>' + tutte[quale].giorni + '</small></div>' + freccia(quale + 1, '›', 'Settimana dopo') + '</div>';
     if (!pb.reparti) html += pb.errore ? '<p class="segnale" role="alert" style="margin-top:12px">' + esc(pb.errore) + '</p>' : '<p class="vuoto tenue">Preparo l’orario…</p>';
     else html += '<p class="tenue" style="margin-top:12px">Questo è l’orario che parte: quello che c’è in InGrid' + (pb.cambiati ? ', con sopra quello che hai cambiato da questo telefono in ' + (pb.cambiati === 1 ? 'un reparto' : pb.cambiati + ' reparti') : '') + '.</p>' +
       (pb.vuote ? '<p class="segnale">' + (pb.vuote === 1 ? 'C’è una casella vuota' : 'Ci sono ' + pb.vuote + ' caselle vuote') + ': per cambiarle torna indietro e apri il reparto.</p>' : '') +
-      (pb.url ? '<img class="anteprima" alt="L’orario da pubblicare" src="' + pb.url + '">' : '<p class="vuoto tenue">Disegno l’immagine…</p>');
+      (pb.puoApp ? '<h2 style="margin-top:18px">Dove lo mando</h2>' + doveBottoni() : '') +
+      (pb.url ? '<img class="anteprima" alt="L’orario da inviare" src="' + pb.url + '">' : '<p class="vuoto tenue">Disegno l’immagine…</p>');
     pagina.innerHTML = html;
   }
   function apriPubblica() {
@@ -1239,17 +1330,19 @@ body.orario .barra .bt{min-height:50px}
     chiama('orario-tutti').then(function (x) {
       if (x.fuori) return fuori(x.errore);
       if (!x.ok) throw new Error(x.errore || 'Non riuscito. Riprova.');
-      pb.reparti = x.reparti; preparaPubblica();
+      pb.reparti = x.reparti; pb.puoApp = x.reparti.some(function (r) { return Array.isArray(r.app); }); preparaPubblica();
       if (passo === 11) ridisegna();
     }).catch(function (x) { pb.errore = x.message; if (passo === 11) ridisegna(); });
   }
   function pubblica() {
-    if (pb.vuote && !pb.conferma) { pb.conferma = true; return pulsanti((pb.vuote === 1 ? 'C’è una casella vuota' : 'Ci sono ' + pb.vuote + ' caselle vuote') + '. Tocca ancora per pubblicare lo stesso.'); }
+    if (pb.vuote && !pb.conferma) { pb.conferma = true; return pulsanti((pb.vuote === 1 ? 'C’è una casella vuota' : 'Ci sono ' + pb.vuote + ' caselle vuote') + '. Tocca ancora per inviarlo lo stesso.'); }
     var bottone = barra.querySelector('[data-fai=avanti]');
-    bottone.disabled = true; bottone.textContent = 'Pubblico…';
-    chiama('pubblica-manda', { settimana: pb.settimana, turni: pb.turni }).then(function (x) {
+    bottone.disabled = true; bottone.textContent = 'Invio…';
+    var dove = pb.puoApp ? doveScelta() : 'whatsapp';
+    chiama('pubblica-manda', { settimana: pb.settimana, turni: pb.turni, app: dove !== 'whatsapp' }).then(function (x) {
       if (x.fuori) return fuori(x.errore);
       if (!x.ok) throw new Error(x.errore || 'Non riuscito. Riprova.');
+      pb.inviato = dove; pb.partite = x.partite || 0;
       pb.fatto = true; pb.errore = ''; disegna(); window.scrollTo(0, 0);
     }).catch(function (x) { pulsanti(x.message); });
   }
@@ -1532,16 +1625,17 @@ body.orario .barra .bt{min-height:50px}
   function pulsanti(errore) {
     if (passo === 0) { if (!(d && d.direzione)) barra.hidden = true; return; } // per chi dirige la barra la disegna la sua schermata
     barra.hidden = false;
+    if (passo === 12) { barra.innerHTML = '<div><button type="button" class="bt piano intero" data-fai="casa">Indietro</button></div>'; return; }
     if (passo === 11) {
       barra.innerHTML = (errore ? '<p role="alert">' + esc(errore) + '</p>' : '') + (pb.fatto ? '<div><button type="button" class="bt piano intero" data-fai="casa">Fine</button></div>'
-        : '<div><button type="button" class="bt piano" data-fai="casa">Indietro</button><button type="button" class="bt" data-fai="avanti"' + (pb.url ? '' : ' disabled') + '>Pubblica</button></div>');
+        : '<div><button type="button" class="bt piano" data-fai="casa">Indietro</button><button type="button" class="bt" data-fai="avanti"' + (pb.url ? '' : ' disabled') + '>Invia</button></div>');
       return;
     }
     if (passo === 10) { barra.innerHTML = '<div><button type="button" class="bt piano intero" data-fai="casa">Indietro</button></div>'; return; }
     if (passo === 9) { barra.innerHTML = '<div><button type="button" class="bt piano intero" data-fai="casa">Indietro</button></div>'; return; }
     if (passo === 4) { barra.innerHTML = d.reparto ? '<div><button type="button" class="bt piano intero" data-fai="casa">Fine</button></div>' : '<div><button type="button" class="bt piano" data-fai="casa">Fine</button><button type="button" class="bt" data-fai="nuova">Un’altra richiesta</button></div>'; return; }
     if (passo === 8) { barra.innerHTML = '<div><button type="button" class="bt piano" data-fai="casa">Fine</button><button type="button" class="bt" data-fai="riapri-orario">Correggi</button></div>'; return; }
-    if (passo === 7 && bloccata()) { barra.innerHTML = (errore ? '<p role="alert">' + esc(errore) + '</p>' : '') + '<div><button type="button" class="bt piano" data-fai="casa">Esci</button><button type="button" class="bt" data-fai="riapri-settimana">Riapri per modificare</button></div>'; return; }
+    if (passo === 7 && bloccata()) { barra.innerHTML = (errore ? '<p role="alert">' + esc(errore) + '</p>' : '') + '<div><button type="button" class="bt piano" data-fai="casa">Esci</button><button type="button" class="bt" data-fai="riapri-settimana">Modifica</button></div>'; return; }
     if (passo === 7) {
       var mancano = vuote(), controQuante = errore ? 0 : quantiContro();
       barra.innerHTML = (controQuante ? '<p class="contano">' + (controQuante === 1 ? 'Un turno non rispetta' : controQuante + ' turni non rispettano') + ' una richiesta</p>' : '') + (errore ? '<p role="alert">' + esc(errore) + '</p>' : '<p class="aiuto">' + aiuto() + (mancano ? '<span>' + mancano + (mancano === 1 ? ' vuota' : ' vuote') + '</span>' : '<span>completo</span>') + '</p>') +
@@ -1560,7 +1654,7 @@ body.orario .barra .bt{min-height:50px}
     passi.hidden = passo < 1 || passo > 3;
     document.body.classList.toggle('orario', passo === 7);
     Array.prototype.forEach.call(passi.children, function (i, n) { i.className = n < passo ? 'fatto' : ''; });
-    (passo === 11 ? passoPubblica : passo === 10 ? passoFerie : passo === 9 ? passoRichieste : passo === 7 ? passoOrario : [casa, passoCosa, passoQuando, passoPerche][passo])();
+    (passo === 12 ? passoMio : passo === 11 ? passoPubblica : passo === 10 ? passoFerie : passo === 9 ? passoRichieste : passo === 7 ? passoOrario : [casa, passoCosa, passoQuando, passoPerche][passo])();
     pulsanti();
   }
   function vai(n) { passo = n; if (r) r.prima = null; disegna(); window.scrollTo(0, 0); }
@@ -1696,6 +1790,9 @@ body.orario .barra .bt{min-height:50px}
     var b = e.target.closest('button');
     if (!b || !d) return;
     var q = b.dataset;
+    if (q.dove) { ricordo('ingrid-invio', q.dove); if (passo === 11) return ridisegna(); return mostraAnteprima(); }
+    if (q.mio !== undefined) { mioAperta = Number(q.mio); return vai(12); }
+    if (q.fai === 'notifiche-no') { ricordo('ingrid-notifiche-no', '1'); return ridisegna(); }
     if (q.fai === 'orario') return apriOrario(b);
     if (q.rep) return apriOrario(b, Number(q.rep));
     if (q.fai === 'richieste') return apriRichieste();
@@ -1719,7 +1816,7 @@ body.orario .barra .bt{min-height:50px}
     }
     if (passo === 9 && q.rd !== undefined) { rc.scelta = q.rd ? { rif: q.rif, esito: q.rd } : null; return ridisegna(); }
     if (passo === 9 && q.rdOk && rc.scelta) return decidi(b);
-    if (q.fai === 'anteprima-whatsapp') return mandaAnteprima();
+    if (q.fai === 'anteprima-whatsapp') return mandaBozza();
     if (q.fai === 'riapri-orario') return vai(7);
     if (passo === 7) {
       if (q.os) { apriSettimana(q.os); return ridisegna(); }
@@ -1911,9 +2008,13 @@ body.orario .barra .bt{min-height:50px}
   setInterval(function () { if (Date.now() - ultimoRinfresco >= (passo === 7 && d && d.direzione ? 5000 : 60000)) rinfresca(); }, 2500);
   document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - ultimoRinfresco >= 10000) rinfresca(); });
 
+  // L'accesso resta anche dove lo trova chi riceve le notifiche ad app chiusa.
+  try { if (window.caches) caches.open('ingrid-stato').then(function (c) { return c.put('accesso', new Response(JSON.stringify({ a: accesso, s: SCRIPT }))); }).catch(function () {}); } catch (x) { /* non importa */ }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && (passo === 0 || passo === 12)) caricaMio(); });
   chiama('entra').then(function (x) {
     if (x.fuori) return fuori(x.errore);
     if (!x.ok) throw new Error(x.errore || 'Non riuscito. Riprova.');
+    setTimeout(function () { caricaMio(); rinnovaNotifiche(); }, 0);
     ricordo('ingrid-scheda', JSON.stringify({ di: accesso, d: x }));
     var prima = !d;
     // Se sta già compilando non gli si rifà la pagina sotto le dita.
