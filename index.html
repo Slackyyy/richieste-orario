@@ -373,7 +373,7 @@ body.orario .barra .bt{min-height:50px}
 
   var d = null;       // quello che lo script dice del negozio e di chi sei
   var r = null;       // la richiesta che stai compilando
-  var VERSIONE = '1.44'; // cambia insieme al NOME in sw.js
+  var VERSIONE = '1.45'; // cambia insieme al NOME in sw.js
   var passo = 0;      // 0 casa, 1 cosa, 2 quando, 3 perché, 4 inviata
   var pb = null;      // l'orario che chi dirige sta pubblicando dal telefono (passo 11)
   var fe = null;      // il Piano ferie che chi dirige sta guardando (passo 10)
@@ -987,9 +987,46 @@ body.orario .barra .bt{min-height:50px}
       if (!d.direzione) ricordaPassata(ultima, domenicaDi(o.settimana));
       passo = 8;
       pagina.innerHTML = '<h1>' + (d.direzione ? 'Orario salvato' : 'Orario inviato') + '</h1>' + biglietto([['Cosa', ultima.cosa], ['Quando', ultima.quando]], 'nuovo', d.nome, 'Compilato da') +
-        '<p class="tenue" style="margin-top:16px">' + (d.direzione ? 'Entra da solo nella griglia di InGrid sul PC, appena il PC è acceso. Se cambi ancora qualcosa, salvalo di nuovo: vale l’ultimo.' : 'Il direttore lo trova in InGrid accanto alla griglia del reparto. Se devi cambiare qualcosa, correggilo e mandalo di nuovo: vale l’ultimo.') + '</p>';
+        '<p class="tenue" style="margin-top:16px">' + (d.direzione ? 'Entra da solo nella griglia di InGrid sul PC, appena il PC è acceso. Se cambi ancora qualcosa, salvalo di nuovo: vale l’ultimo.' : 'Il direttore lo trova in InGrid accanto alla griglia del reparto. Se devi cambiare qualcosa, correggilo e mandalo di nuovo: vale l’ultimo.') + '</p>' +
+        (d.direzione ? '<div id="anteprima-reparto"></div>' : '');
+      if (d.direzione) preparaAnteprima(scelta ? scelta.giorni : o.settimana);
       pulsanti(); window.scrollTo(0, 0);
     }).catch(function (x) { pulsanti(x.message); });
+  }
+  // ---------- l'anteprima di un reparto, per chi dirige ----------
+  // Finito un reparto, chi dirige può farlo vedere al gruppo di quel reparto prima di pubblicare:
+  // un'immagine con scritto che non è definitiva. Non pubblica niente.
+  var an = null;
+  function preparaAnteprima(giorni) {
+    if (an && an.url) { try { URL.revokeObjectURL(an.url); } catch (x) { /* non importa */ } }
+    var qui = an = { settimana: o.settimana, nome: o.rep.nome, giorni: giorni, blob: null, url: '', errore: '' };
+    var turni = {};
+    o.rep.persone.forEach(function (p) { turni[p[0]] = (o.turni[p[0]] || []).slice(); });
+    var rep = o.rep, fai = function () {
+      var tengo = pb, tela;
+      pb = { settimana: qui.settimana, reparti: [rep], turni: turni, anteprima: true };
+      try { tela = disegnaOrario(); } finally { pb = tengo; }
+      tela.toBlob(function (b) { if (an !== qui || !b) return; qui.blob = b; qui.url = URL.createObjectURL(b); mostraAnteprima(); }, 'image/png');
+    };
+    if (document.fonts && document.fonts.load) document.fonts.load('600 24px Barlow').then(fai, fai); else fai();
+  }
+  function mostraAnteprima() {
+    var posto = document.getElementById('anteprima-reparto');
+    if (!posto || !an || !an.url) return;
+    posto.innerHTML = '<h2 style="margin-top:22px">Fallo vedere al reparto<small>Un’anteprima solo di ' + esc(an.nome) + ', non definitiva. Non pubblica niente.</small></h2>' +
+      (an.errore ? '<p class="segnale" role="alert">' + esc(an.errore) + '</p>' : '') +
+      '<button type="button" class="bt intero verde" data-fai="anteprima-whatsapp">Manda l’anteprima su WhatsApp</button>' +
+      '<img class="anteprima" alt="Anteprima dell’orario" src="' + an.url + '">';
+  }
+  function mandaAnteprima() {
+    if (!an || !an.blob) return;
+    var file = new File([an.blob], 'anteprima-' + an.settimana + '.png', { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], text: 'Anteprima orario ' + an.nome + ', ' + an.giorni + '. Non è definitivo: se qualcosa non va ditemelo.' }).catch(function () { /* ha chiuso il foglio */ });
+      return;
+    }
+    var a = document.createElement('a'); a.href = an.url; a.download = file.name; document.body.appendChild(a); a.click(); a.parentNode.removeChild(a);
+    an.errore = 'Da questo telefono WhatsApp non si apre da solo: ho salvato l’immagine fra i download, mandala tu nel gruppo.'; mostraAnteprima();
   }
   // ---------- pubblicare dal telefono, per chi dirige ----------
   // L'orario che parte: quello che c'è in InGrid, con sopra quello che è stato cambiato da questo telefono.
@@ -1019,7 +1056,7 @@ body.orario .barra .bt{min-height:50px}
     x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
     x.fillStyle = '#14213a'; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
     carattere(600, 50); x.fillText(d.negozio || 'Orario', M, 62);
-    carattere(500, 30); x.fillStyle = '#5d6b7c'; x.fillText('Orario ' + (scelta ? scelta.giorni : pb.settimana), M, 104);
+    carattere(500, 30); x.fillStyle = pb.anteprima ? '#b45309' : '#5d6b7c'; x.fillText((pb.anteprima ? 'ANTEPRIMA, non definitivo · ' : 'Orario ') + (scelta ? scelta.giorni : pb.settimana), M, 104);
     var y = testa;
     x.fillStyle = '#14213a'; x.fillRect(M, y, W - M * 2, colonne);
     x.textAlign = 'center'; x.textBaseline = 'middle'; carattere(600, 26);
@@ -1569,6 +1606,7 @@ body.orario .barra .bt{min-height:50px}
     }
     if (passo === 9 && q.rd !== undefined) { rc.scelta = q.rd ? { rif: q.rif, esito: q.rd } : null; return ridisegna(); }
     if (passo === 9 && q.rdOk && rc.scelta) return decidi(b);
+    if (q.fai === 'anteprima-whatsapp') return mandaAnteprima();
     if (q.fai === 'riapri-orario') return vai(7);
     if (passo === 7) {
       if (q.os) { apriSettimana(q.os); return ridisegna(); }
