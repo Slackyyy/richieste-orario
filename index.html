@@ -373,7 +373,7 @@ body.orario .barra .bt{min-height:50px}
 
   var d = null;       // quello che lo script dice del negozio e di chi sei
   var r = null;       // la richiesta che stai compilando
-  var VERSIONE = '1.43'; // cambia insieme al NOME in sw.js
+  var VERSIONE = '1.44'; // cambia insieme al NOME in sw.js
   var passo = 0;      // 0 casa, 1 cosa, 2 quando, 3 perché, 4 inviata
   var pb = null;      // l'orario che chi dirige sta pubblicando dal telefono (passo 11)
   var fe = null;      // il Piano ferie che chi dirige sta guardando (passo 10)
@@ -820,6 +820,14 @@ body.orario .barra .bt{min-height:50px}
     ricordo(chiaveMiei(), JSON.stringify(miei.slice(0, 12)));
   }
   function attivo() { return o.pennello !== null && o.pennello !== undefined; }
+  // Una settimana pubblicata chi dirige la vede ferma: per cambiarla la riapre, come dal PC.
+  function riaperte() { try { return JSON.parse(ricordo('ingrid-riaperte') || '{}') || {}; } catch (x) { return {}; } }
+  function bloccata() {
+    if (!d || !d.direzione || !o || !o.rep) return false;
+    var ferma = (o.rep.pubblicate || []).indexOf(o.settimana) >= 0, r = riaperte();
+    if (!ferma && r[o.settimana]) { delete r[o.settimana]; ricordo('ingrid-riaperte', JSON.stringify(r)); }
+    return ferma && !r[o.settimana];
+  }
   var SCAMBIO = '@scambio';
   function scambia() { return o.pennello === SCAMBIO; }
   function aiuto() {
@@ -866,8 +874,9 @@ body.orario .barra .bt{min-height:50px}
       '<button type="button" data-pn="" aria-pressed="' + (o.pennello === '') + '" aria-label="Gomma: cancella le caselle che tocchi">' + segno('M19 20H8.5l-4.2-4.3a1 1 0 0 1 0-1.4l10-10a1 1 0 0 1 1.4 0l5 5a1 1 0 0 1 0 1.4L11.5 20M18 13.3 11.7 7') + 'Gomma</button>' +
       '<button type="button" data-pn="' + SCAMBIO + '" aria-pressed="' + scambia() + '" aria-label="Scambia due persone">' + segno('M7 4 3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7') + 'Scambia</button>' +
       '<button type="button" data-vista="' + (o.tabella ? 'giorno' : 'tabella') + '">' + (o.tabella ? segno('M4 6h16M4 12h16M4 18h16') + 'Per giorno' : segno('M4 5h16v14H4zM4 10h16M9.3 5v14M14.7 5v14') + 'Settimana') + '</button></div>';
+    if (bloccata()) html = html.slice(0, html.indexOf('<div class="attrezzi">')) + '<p class="segnale">Questo orario è pubblicato.</p>';
     if (o.tabella) {
-      html += '<div class="larga"><table class="tabella-turni' + (attivo() ? ' pronta' : '') + '"><thead><tr><th class="chi"></th>' + GIORNI.map(function (g, k) {
+      html += '<div class="larga"><table class="tabella-turni' + (attivo() && !bloccata() ? ' pronta' : '') + '"><thead><tr><th class="chi"></th>' + GIORNI.map(function (g, k) {
         return '<th' + (k === 6 ? ' class="festa"' : '') + '><button type="button" data-colonna="' + k + '" aria-label="' + g + ' ' + data(k) + '"><span>' + g.slice(0, 3) + '</span><b>' + data(k) + '</b></button></th>';
       }).join('') + '</tr></thead><tbody>' +
         o.rep.persone.map(function (p) {
@@ -1384,6 +1393,7 @@ body.orario .barra .bt{min-height:50px}
     if (passo === 9) { barra.innerHTML = '<div><button type="button" class="bt piano intero" data-fai="casa">Indietro</button></div>'; return; }
     if (passo === 4) { barra.innerHTML = d.reparto ? '<div><button type="button" class="bt piano intero" data-fai="casa">Fine</button></div>' : '<div><button type="button" class="bt piano" data-fai="casa">Fine</button><button type="button" class="bt" data-fai="nuova">Un’altra richiesta</button></div>'; return; }
     if (passo === 8) { barra.innerHTML = '<div><button type="button" class="bt piano" data-fai="casa">Fine</button><button type="button" class="bt" data-fai="riapri-orario">Correggi</button></div>'; return; }
+    if (passo === 7 && bloccata()) { barra.innerHTML = (errore ? '<p role="alert">' + esc(errore) + '</p>' : '') + '<div><button type="button" class="bt piano" data-fai="casa">Esci</button><button type="button" class="bt" data-fai="riapri-settimana">Riapri per modificare</button></div>'; return; }
     if (passo === 7) {
       var mancano = vuote(), controQuante = errore ? 0 : quantiContro();
       barra.innerHTML = (controQuante ? '<p class="contano">' + (controQuante === 1 ? 'Un turno non rispetta' : controQuante + ' turni non rispettano') + ' una richiesta</p>' : '') + (errore ? '<p role="alert">' + esc(errore) + '</p>' : '<p class="aiuto">' + aiuto() + (mancano ? '<span>' + mancano + (mancano === 1 ? ' vuota' : ' vuote') + '</span>' : '<span>completo</span>') + '</p>') +
@@ -1465,7 +1475,7 @@ body.orario .barra .bt{min-height:50px}
   }
   function muoviOmbra(x, y) { presa.ombra.style.transform = 'translate(' + (x - 30) + 'px,' + (y - 70) + 'px)'; }
   function iniziaPresa(e) {
-    if (passo !== 7 || !o || !o.tabella || attivo() || o.foglio || o.aMano || o.riparti || o.persona || o.togli) return;
+    if (passo !== 7 || !o || !o.tabella || attivo() || o.foglio || o.aMano || o.riparti || o.persona || o.togli || bloccata()) return;
     var p = e.touches ? e.touches[0] : e, c = e.target.closest ? e.target.closest('[data-tc]') : null;
     if (!c || (e.touches && e.touches.length > 1)) return lasciaPresa();
     var dove = c.dataset.tc.split(':'), valore = o.turni[dove[0]][dove[1]];
@@ -1565,6 +1575,8 @@ body.orario .barra .bt{min-height:50px}
       if (q.og !== undefined) { o.giorno = Number(q.og); return ridisegna(); }
       if (q.vista) { o.tabella = q.vista === 'tabella'; ricordo('ingrid-vista-orario', q.vista); return ridisegna(); }
       if (q.vediGiorno !== undefined) { o.tabella = false; o.giorno = Number(q.vediGiorno); ricordo('ingrid-vista-orario', 'giorno'); return ridisegna(); }
+      if (q.fai === 'riapri-settimana') { var aperte = riaperte(); aperte[o.settimana] = 1; ricordo('ingrid-riaperte', JSON.stringify(aperte)); o.pennello = null; return ridisegna(); }
+      if (bloccata() && q.fai !== 'casa') return;
       if (q.pn !== undefined) { o.pennello = o.pennello === q.pn ? null : q.pn; o.primo = null; o.primaCasella = null; return ridisegna(); }
       if (q.fai === 'annulla') { if (o.storia.length) { o.turni = JSON.parse(o.storia.pop()); o.primo = null; o.primaCasella = null; salvaBozza(); } return ridisegna(); }
       if (q.fai === 'riparti') { o.riparti = true; return ridisegna(); }
