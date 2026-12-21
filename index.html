@@ -389,7 +389,7 @@ body.orario .barra .bt{min-height:50px}
 
   var d = null;       // quello che lo script dice del negozio e di chi sei
   var r = null;       // la richiesta che stai compilando
-  var VERSIONE = '1.60'; // cambia insieme al NOME in sw.js
+  var VERSIONE = '1.61'; // cambia insieme al NOME in sw.js
   var passo = 0;      // 0 casa, 1 cosa, 2 quando, 3 perché, 4 inviata
   var pb = null;      // l'orario che chi dirige sta pubblicando dal telefono (passo 11)
   var fe = null;      // il Piano ferie che chi dirige sta guardando (passo 10)
@@ -494,7 +494,7 @@ body.orario .barra .bt{min-height:50px}
   // «Buongiorno Antonio» e, sotto, il suo ruolo.
   function saluto() {
     var ora = new Date().getHours(), come = ora < 5 || ora >= 18 ? 'Buonasera' : ora < 13 ? 'Buongiorno' : 'Buon pomeriggio';
-    var nome = d.saluto || (d.nome || '').replace(/\s*[(\[].*$/, '').trim().split(' ').slice(-1)[0] || d.nome || '';
+    var nome = (d.saluto || '').trim().split(' ')[0] || (d.nome || '').replace(/\s*[(\[].*$/, '').trim().split(' ').slice(-1)[0] || d.nome || '';
     return '<h1' + (d.ruolo ? ' style="margin-bottom:2px"' : '') + '>' + come + (nome && nome !== 'Direzione' ? ' ' + esc(nome) : '') + '</h1>' + (d.ruolo ? '<p class="tenue" style="margin:0 0 14px;font-size:16px">' + esc(d.ruolo) + '</p>' : '');
   }
   function casaDirezione() {
