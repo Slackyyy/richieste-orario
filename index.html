@@ -389,7 +389,7 @@ body.orario .barra .bt{min-height:50px}
 
   var d = null;       // quello che lo script dice del negozio e di chi sei
   var r = null;       // la richiesta che stai compilando
-  var VERSIONE = '1.58'; // cambia insieme al NOME in sw.js
+  var VERSIONE = '1.59'; // cambia insieme al NOME in sw.js
   var passo = 0;      // 0 casa, 1 cosa, 2 quando, 3 perché, 4 inviata
   var pb = null;      // l'orario che chi dirige sta pubblicando dal telefono (passo 11)
   var fe = null;      // il Piano ferie che chi dirige sta guardando (passo 10)
@@ -1601,7 +1601,7 @@ body.orario .barra .bt{min-height:50px}
         if (!suoi.length) return;
         html += '<h2>' + esc(r[1]) + '</h2><div class="turni">' + suoi.map(function (p) {
           var quante = D.fisse.filter(function (f) { return f[1] === p[0]; }).length;
-          return '<button type="button" class="riga-turno" data-ge-chi="' + p[0] + '"' + (p[0] < 0 ? ' disabled' : '') + '><span>' + esc(p[1]) + '</span><b class="niente">' +
+          return '<button type="button" class="riga-turno" data-ge-chi="' + p[0] + '"' + (p[0] < 0 ? ' disabled' : '') + '><span style="min-width:0;white-space:normal;overflow-wrap:anywhere">' + esc(p[1]) + (p[6] ? '<br><small class="tenue">' + esc(p[6]) + '</small>' : '') + '</span><b class="niente">' +
             (p[0] < 0 ? 'in registrazione…' : (p[5] ? 'caporeparto · ' : '') + String(Math.round(p[3] / 6) / 10).replace('.', ',') + ' h' + (quante ? ' · ' + quante + (quante === 1 ? ' fissa' : ' fisse') : '')) + '</b></button>';
         }).join('') + '</div>';
       });
@@ -1612,6 +1612,8 @@ body.orario .barra .bt{min-height:50px}
       '<label class="etichetta-campo" for="ge-nome">Nome e cognome</label><input class="campo" id="ge-nome" data-ge="nome" type="text" maxlength="60" autocomplete="off" value="' + esc(c.nome) + '">' +
       '<label class="etichetta-campo" for="ge-reparto">Reparto</label><select class="campo" id="ge-reparto" data-ge="reparto"><option value="0">Scegli…</option>' +
       D.reparti.map(function (r) { return '<option value="' + r[0] + '"' + (Number(c.reparto) === r[0] ? ' selected' : '') + '>' + esc(r[1]) + '</option>'; }).join('') + '</select>' +
+      '<label class="etichetta-campo" for="ge-mansione">Ruolo</label><input class="campo" id="ge-mansione" data-ge="mansione" type="text" maxlength="60" autocomplete="off" list="ge-mansioni" placeholder="Per esempio: gastronomo" value="' + esc(c.mansione || '') + '">' +
+      '<datalist id="ge-mansioni">' + D.gente.map(function (p) { return p[6] || ''; }).filter(function (m, k, tutte) { return m && tutte.indexOf(m) === k; }).sort().map(function (m) { return '<option value="' + esc(m) + '">'; }).join('') + '</datalist>' +
       '<label class="etichetta-campo" for="ge-ore">Ore la settimana</label><input class="campo" id="ge-ore" data-ge="ore" type="text" inputmode="decimal" maxlength="5" placeholder="48" value="' + esc(c.ore) + '">' +
       '<label class="etichetta-campo" for="ge-telefono">Telefono (per mandargli l’accesso su WhatsApp)</label><input class="campo" id="ge-telefono" data-ge="telefono" type="tel" maxlength="30" value="' + esc(c.telefono) + '">';
     if (c.id) {
@@ -1642,11 +1644,11 @@ body.orario .barra .bt{min-height:50px}
     if (q.geChi) {
       var p = D.gente.filter(function (x) { return String(x[0]) === q.geChi; })[0];
       if (!p || p[0] < 0) return;
-      ge.chi = { id: p[0], nome: p[1], reparto: p[2], ore: String(Math.round(p[3] / 6) / 10).replace('.', ','), telefono: p[4] || '', capo: !!p[5] };
+      ge.chi = { id: p[0], nome: p[1], reparto: p[2], ore: String(Math.round(p[3] / 6) / 10).replace('.', ','), telefono: p[4] || '', capo: !!p[5], mansione: p[6] || '' };
       ge.nuova = null; ge.via = false; ge.detto = ''; ge.link = ''; ge.errore = '';
       return vai(13);
     }
-    if (q.ge === 'nuovo') { ge.chi = { id: 0, nome: '', reparto: 0, ore: '', telefono: '', capo: false }; ge.nuova = null; ge.via = false; ge.detto = ''; ge.link = ''; ge.errore = ''; return vai(13); }
+    if (q.ge === 'nuovo') { ge.chi = { id: 0, nome: '', reparto: 0, ore: '', telefono: '', capo: false, mansione: '' }; ge.nuova = null; ge.via = false; ge.detto = ''; ge.link = ''; ge.errore = ''; return vai(13); }
     if (q.ge === 'lista') { ge.chi = null; ge.errore = ''; return vai(13); }
     var c = ge.chi;
     if (!c) return;
@@ -1656,7 +1658,7 @@ body.orario .barra .bt{min-height:50px}
       if (!c.nome.trim()) return sbaglio('Scrivi il nome.');
       if (!Number(c.reparto)) return sbaglio('Scegli il reparto.');
       if (String(c.ore).trim() && !(ore > 0 && ore <= 80)) return sbaglio('Le ore la settimana non vanno bene.');
-      return mandaGente({ op: c.id ? 'cambia' : 'nuovo', id: c.id, nome: c.nome.trim(), reparto: Number(c.reparto), minuti: ore > 0 ? Math.round(ore * 60) : 0, telefono: c.telefono.trim() },
+      return mandaGente({ op: c.id ? 'cambia' : 'nuovo', id: c.id, nome: c.nome.trim(), reparto: Number(c.reparto), minuti: ore > 0 ? Math.round(ore * 60) : 0, telefono: c.telefono.trim(), mansione: (c.mansione || '').trim() },
         function () { ge.detto = c.id ? 'Salvato.' : 'Aggiunto. Fra poco InGrid sul PC lo registra: poi puoi dargli l’accesso.'; ge.chi = null; window.scrollTo(0, 0); });
     }
     if (q.ge === 'capo') { c.capo = !c.capo; return mandaGente({ op: 'capo', id: c.id, capo: c.capo }); }
