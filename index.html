@@ -389,7 +389,7 @@ body.orario .barra .bt{min-height:50px}
 
   var d = null;       // quello che lo script dice del negozio e di chi sei
   var r = null;       // la richiesta che stai compilando
-  var VERSIONE = '1.59'; // cambia insieme al NOME in sw.js
+  var VERSIONE = '1.60'; // cambia insieme al NOME in sw.js
   var passo = 0;      // 0 casa, 1 cosa, 2 quando, 3 perché, 4 inviata
   var pb = null;      // l'orario che chi dirige sta pubblicando dal telefono (passo 11)
   var fe = null;      // il Piano ferie che chi dirige sta guardando (passo 10)
@@ -491,9 +491,15 @@ body.orario .barra .bt{min-height:50px}
     suoi.forEach(function (p) { for (var g = 0; g < 7; g++) if (!(gia[p[0]] || [])[g]) vuote++; });
     return vuote === 0 ? ['completo', 'fatto', true] : vuote === tutte ? ['da compilare', 'manca-r', false] : [vuote === 1 ? 'manca 1 casella' : 'mancano ' + vuote + ' caselle', 'manca-r', false];
   }
+  // «Buongiorno Antonio» e, sotto, il suo ruolo.
+  function saluto() {
+    var ora = new Date().getHours(), come = ora < 5 || ora >= 18 ? 'Buonasera' : ora < 13 ? 'Buongiorno' : 'Buon pomeriggio';
+    var nome = d.saluto || (d.nome || '').replace(/\s*[(\[].*$/, '').trim().split(' ').slice(-1)[0] || d.nome || '';
+    return '<h1' + (d.ruolo ? ' style="margin-bottom:2px"' : '') + '>' + come + (nome && nome !== 'Direzione' ? ' ' + esc(nome) : '') + '</h1>' + (d.ruolo ? '<p class="tenue" style="margin:0 0 14px;font-size:16px">' + esc(d.ruolo) + '</p>' : '');
+  }
   function casaDirezione() {
     var prossima = settimane()[1], daFare = 0;
-    var html = riquadroInstalla() + '<h1>Orario dei reparti</h1><p class="tenue">Settimana prossima, ' + prossima.giorni + '. Compila i reparti; quando sono pronti, invia l’orario dal pulsante in fondo.</p>' + riquadroNotifiche() + riquadroMio();
+    var html = riquadroInstalla() + saluto() + '<h2 style="margin-top:6px">Orario dei reparti</h2><p class="tenue">Settimana prossima, ' + prossima.giorni + '. Compila i reparti; quando sono pronti, invia l’orario dal pulsante in fondo.</p>' + riquadroNotifiche() + riquadroMio();
     html += d.reparti.length ? '<div class="turni" style="margin-top:14px">' + d.reparti.map(function (x) {
       var s = statoReparto(x, prossima.t);
       if (!s[2]) daFare++;
@@ -549,7 +555,7 @@ body.orario .barra .bt{min-height:50px}
     if (primaVolta()) return;
     if (d.direzione) return casaDirezione();
     var e = passate(), capo = !!d.reparto; // i capireparto non mandano richieste per l'orario (lo compilano loro): solo le ferie
-    var html = riquadroInstalla() + '<h1>Ciao ' + esc(d.nome.replace(/\s*[(\[].*$/, '').trim().split(' ').slice(-1)[0] || d.nome) + '</h1>' + riquadroNotifiche() + riquadroMio() + riquadroCambi();
+    var html = riquadroInstalla() + saluto() + riquadroNotifiche() + riquadroMio() + riquadroCambi();
     if (!capo) html += d.aperto ? '<button type="button" class="bt intero" data-fai="nuova">Nuova richiesta</button>'
       : '<button type="button" class="bt intero" disabled>Nuova richiesta</button><p class="chiuso"><b>Al momento non si accettano richieste.</b> Quando riaprono, il pulsante torna attivo.</p>';
     if (capo) html += '<button type="button" class="bt intero" data-fai="orario">Compila l’orario del reparto</button>';
