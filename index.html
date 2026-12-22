@@ -430,7 +430,7 @@ main>h1:first-child{font-size:32px;margin-top:2px}
 
   var d = null;       // quello che lo script dice del negozio e di chi sei
   var r = null;       // la richiesta che stai compilando
-  var VERSIONE = '1.62'; // cambia insieme al NOME in sw.js
+  var VERSIONE = '1.63'; // cambia insieme al NOME in sw.js
   var passo = 0;      // 0 casa, 1 cosa, 2 quando, 3 perché, 4 inviata
   var pb = null;      // l'orario che chi dirige sta pubblicando dal telefono (passo 11)
   var fe = null;      // il Piano ferie che chi dirige sta guardando (passo 10)
@@ -1768,8 +1768,9 @@ main>h1:first-child{font-size:32px;margin-top:2px}
       var t = Array.prototype.map.call(v, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
       var numero = String(c.telefono || '').replace(/\D/g, '');
       if (numero.length === 10 && numero.charAt(0) === '3') numero = '39' + numero;
-      var messaggio = 'Ciao ' + c.nome + ', questo è il tuo accesso a InGrid Orario' + (d.negozio ? ' (' + d.negozio + ')' : '') + ': da qui vedi l’orario e mandi le richieste. Aprilo dal telefono e non girarlo a nessuno: è solo tuo.\n' +
-        location.origin + location.pathname + '?a=' + accesso.split('.')[0] + '.' + t;
+      var messaggio = 'Ciao ' + c.nome + ', ecco «InGrid Orario», l’app' + (d.negozio ? ' di ' + d.negozio : '') + ' per i turni del personale.\n' +
+        location.origin + location.pathname + '?a=' + accesso.split('.')[0] + '.' + t +
+        '\nAggiungila alla schermata Home. Il link è solo tuo.';
       return mandaGente({ op: 'accesso', id: c.id, accesso: t }, function () { ge.link = 'https://wa.me/' + numero + '?text=' + encodeURIComponent(messaggio); });
     }
   }
