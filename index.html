@@ -312,6 +312,47 @@ body.orario .barra .bt{min-height:50px}
 .foglio .due button{flex:1;min-height:46px;background:transparent;border:1.5px solid var(--riga);border-radius:12px;font-size:15px}
 .vuoto{text-align:center;padding:36px 12px}
 .vuoto b{display:block;font:600 22px/1.2 Barlow,system-ui,sans-serif;margin-bottom:8px}
+/* Casa: il saluto continua la testata; le voci sono mattoni con la loro icona. */
+.eroe{margin:-18px -16px 18px;padding:6px 20px 26px;background:linear-gradient(180deg,#14213a,#1d3157);color:#fff;border-radius:0 0 26px 26px}
+.eroe small{display:block;font:500 15px/1.2 system-ui,sans-serif;color:#b9c5d6}
+.eroe h1{margin:4px 0 0;font-size:36px;color:#fff;overflow-wrap:anywhere}
+.eroe .ruolo{display:inline-block;margin-top:12px;padding:6px 13px;border-radius:999px;background:rgba(250,190,20,.16);color:#fabe14;font:600 15px/1 Barlow,system-ui,sans-serif;letter-spacing:.02em}
+.mattoni{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mattone{position:relative;display:flex;flex-direction:column;align-items:flex-start;min-width:0;min-height:124px;padding:14px;background:var(--carta);border:0;border-radius:18px;box-shadow:var(--ombra);text-align:left;transition:transform .12s}
+.mattone:active{transform:scale(.97)}
+.mattone svg{flex:0 0 auto;width:46px;height:46px;padding:11px;border-radius:14px;margin-bottom:10px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.mattone b{display:block;font:600 21px/1.1 Barlow,system-ui,sans-serif;color:var(--testo)}
+.mattone small{display:block;margin-top:3px;color:var(--tenue);font-size:13px;line-height:1.25}
+.mattone .quante{position:absolute;top:14px;right:14px;margin:0}
+.mattone.largo{grid-column:1/-1;flex-direction:row;align-items:center;gap:14px;min-height:86px}
+.mattone.largo svg{margin-bottom:0}
+.mattone.largo>span{min-width:0;flex:1}
+.mattone .stato{flex:0 0 auto;padding:6px 10px;border-radius:999px;background:var(--banco);color:var(--tenue);font:600 14px/1 Barlow,system-ui,sans-serif;white-space:nowrap}
+.mattone .stato.fatto{background:color-mix(in srgb,var(--timbro) 16%,var(--carta));color:var(--timbro)}
+.c-orario svg{background:var(--rosso-tenue);color:var(--rosso)}
+.c-richieste svg{background:var(--pom);color:var(--pom-t)}
+.c-ferie svg{background:var(--mat);color:var(--mat-t)}
+.c-gente svg{background:var(--spz);color:var(--spz-t)}
+.c-regole svg{background:var(--banco);color:var(--tenue)}
+.c-accessi svg{background:color-mix(in srgb,var(--timbro) 16%,var(--carta));color:var(--timbro)}
+@media (prefers-reduced-motion:reduce){.mattone{transition:none}}
+/* Ritocco: angoli più morbidi, bottoni con profondità, barra in basso velata. */
+.bt{border-radius:15px;transition:transform .1s}
+.bt:active{transform:scale(.98)}
+.bt:not(.piano):not(.verde):not(:disabled){background:linear-gradient(180deg,#e24a4a,var(--rosso));box-shadow:0 10px 20px -12px rgba(214,57,57,.85)}
+.bt.verde{box-shadow:0 10px 20px -12px rgba(31,138,76,.8)}
+.campo{border-radius:15px;border-width:1.5px;transition:border-color .12s}
+.campo:focus{border-color:var(--inchiostro);outline:0;box-shadow:0 0 0 3px color-mix(in srgb,var(--inchiostro) 14%,transparent)}
+.riga-turno{border-radius:16px;min-height:58px;padding:10px 16px}
+button.riga-turno{transition:transform .1s}
+button.riga-turno:active{transform:scale(.985)}
+.interruttore,.scelta,.persona-ferie{border-radius:16px}
+.biglietto{border-radius:18px}
+.ora{border-radius:13px}
+.segnale{border-radius:14px}
+.barra{background:color-mix(in srgb,var(--banco) 82%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid color-mix(in srgb,var(--riga) 60%,transparent)}
+main>h1:first-child{font-size:32px;margin-top:2px}
+@media (prefers-reduced-motion:reduce){.bt,button.riga-turno,.campo{transition:none}}
 </style>
 </head>
 <body>
@@ -389,7 +430,7 @@ body.orario .barra .bt{min-height:50px}
 
   var d = null;       // quello che lo script dice del negozio e di chi sei
   var r = null;       // la richiesta che stai compilando
-  var VERSIONE = '1.61'; // cambia insieme al NOME in sw.js
+  var VERSIONE = '1.62'; // cambia insieme al NOME in sw.js
   var passo = 0;      // 0 casa, 1 cosa, 2 quando, 3 perché, 4 inviata
   var pb = null;      // l'orario che chi dirige sta pubblicando dal telefono (passo 11)
   var fe = null;      // il Piano ferie che chi dirige sta guardando (passo 10)
@@ -495,19 +536,28 @@ body.orario .barra .bt{min-height:50px}
   function saluto() {
     var ora = new Date().getHours(), come = ora < 5 || ora >= 18 ? 'Buonasera' : ora < 13 ? 'Buongiorno' : 'Buon pomeriggio';
     var nome = (d.saluto || '').trim().split(' ')[0] || (d.nome || '').replace(/\s*[(\[].*$/, '').trim().split(' ').slice(-1)[0] || d.nome || '';
-    return '<h1' + (d.ruolo ? ' style="margin-bottom:2px"' : '') + '>' + come + (nome && nome !== 'Direzione' ? ' ' + esc(nome) : '') + '</h1>' + (d.ruolo ? '<p class="tenue" style="margin:0 0 14px;font-size:16px">' + esc(d.ruolo) + '</p>' : '');
+    if (nome === 'Direzione') nome = '';
+    return '<div class="eroe">' + (nome ? '<small>' + come + '</small>' : '') + '<h1>' + (nome ? esc(nome) : come) + '</h1>' + (d.ruolo ? '<span class="ruolo">' + esc(d.ruolo) + '</span>' : '') + '</div>';
   }
+  var ICONE = {
+    orario: '<rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    richieste: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/>',
+    ferie: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    gente: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.5 3.5 0 010 6.4M18.5 14.8c1.7.8 2.7 2.4 3 5.2"/>',
+    accessi: '<circle cx="8" cy="15" r="4.5"/><path d="M11.2 11.8L20 3M16 7l3 3M13.5 9.5l2 2"/>',
+    regole: '<path d="M4 7h9M17 7h3M4 12h3M11 12h9M4 17h11M19 17h1"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="17" r="2"/>'
+  };
   function casaDirezione() {
     var prossima = settimane()[1], daFare = 0;
-    var html = riquadroInstalla() + saluto() + '<h2 style="margin-top:6px">Orario dei reparti</h2><p class="tenue">Settimana prossima, ' + prossima.giorni + '. Compila i reparti; quando sono pronti, invia l’orario dal pulsante in fondo.</p>' + riquadroNotifiche() + riquadroMio();
-    html += d.reparti.length ? '<div class="turni" style="margin-top:14px">' + d.reparti.map(function (x) {
-      var s = statoReparto(x, prossima.t);
-      if (!s[2]) daFare++;
-      return '<button type="button" class="riga-turno" data-rep="' + x.id + '"><span>' + esc(x.nome) + '</span><b class="' + s[1] + '">' + s[0] + '</b></button>';
-    }).join('') + '</div>' : '<p class="vuoto tenue">In InGrid non ci sono ancora reparti con dei dipendenti.</p>';
-    if (d.daDecidere !== undefined) html += '<button type="button" class="bt piano intero" data-fai="richieste" style="margin-top:10px">Richieste' + (d.daDecidere ? '<span class="quante">' + d.daDecidere + '</span>' : '') + '</button>';
-    if (d.gente) html += '<button type="button" class="bt piano intero" data-fai="gente" style="margin-top:10px">Dipendenti</button>';
-    if (d.ferie) html += '<h2>Ferie</h2><button type="button" class="bt piano intero" data-fai="ferie">Piano ferie</button>';
+    d.reparti.forEach(function (x) { if (!statoReparto(x, prossima.t)[2]) daFare++; });
+    var voce = function (fai, quale, nome, cosa, stato, largo) {
+      return '<button type="button" class="mattone c-' + quale + (largo ? ' largo' : '') + '" data-fai="' + fai + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICONE[quale] + '</svg><span><b>' + nome + '</b><small>' + cosa + '</small></span>' + (stato || '') + '</button>';
+    };
+    var html = saluto() + riquadroInstalla() + riquadroNotifiche() + riquadroMio() + '<div class="mattoni">' +
+      voce('orari', 'orario', 'Orario', 'Compila i reparti e invia', !d.reparti.length ? '' : daFare ? '<span class="stato">' + daFare + ' da compilare</span>' : '<span class="stato fatto">completo</span>', true) +
+      (d.daDecidere !== undefined ? voce('richieste', 'richieste', 'Richieste', 'Da decidere', d.daDecidere ? '<span class="quante">' + d.daDecidere + '</span>' : '') : '') +
+      (d.ferie ? voce('ferie', 'ferie', 'Ferie', 'Piano ferie') : '') +
+      (d.gente ? voce('gente', 'gente', 'Dipendenti', 'Dati, reparto e ruolo') + voce('accessi', 'accessi', 'Accessi', 'Il link dell’app') + voce('regole', 'regole', 'Impostazioni', 'Regole delle richieste', '', true) : '') + '</div>';
     // Il vicedirettore è anche un dipendente: da qui manda le sue richieste al direttore.
     if (d.richieste) {
       var carte = carteMie(passate());
@@ -517,9 +567,16 @@ body.orario .barra .bt{min-height:50px}
     }
     html += '<button type="button" class="collegamento-info" data-info="1">Informazioni sull’app</button>';
     pagina.innerHTML = html;
-    barra.hidden = !d.pubblica;
-    if (d.pubblica) barra.innerHTML = '<p class="manca">' + (!d.reparti.length ? '' : daFare ? (daFare === 1 ? 'Un reparto ha ancora caselle vuote' : daFare + ' reparti hanno ancora caselle vuote') : 'Tutti i reparti sono compilati') + '</p>' +
-      '<div><button type="button" class="bt intero" data-fai="pubblica">Invia l’orario</button></div>';
+    barra.hidden = true;
+  }
+  // L'orario dei reparti, per chi dirige.
+  function passoReparti() {
+    var prossima = settimane()[1];
+    pagina.innerHTML = '<h1>Orario</h1><p class="tenue">Settimana prossima, ' + prossima.giorni + '.</p>' +
+      (d.reparti.length ? '<div class="turni" style="margin-top:14px">' + d.reparti.map(function (x) {
+        var s = statoReparto(x, prossima.t);
+        return '<button type="button" class="riga-turno" data-rep="' + x.id + '"><span>' + esc(x.nome) + '</span><b class="' + s[1] + '">' + s[0] + '</b></button>';
+      }).join('') + '</div>' : '<p class="vuoto tenue">In InGrid non ci sono ancora reparti con dei dipendenti.</p>');
   }
   // Dove la direzione ha cambiato l'orario mandato dal caporeparto: casella per casella, finché non dice «Ho visto».
   function turnoDetto(c) {
@@ -555,7 +612,7 @@ body.orario .barra .bt{min-height:50px}
     if (primaVolta()) return;
     if (d.direzione) return casaDirezione();
     var e = passate(), capo = !!d.reparto; // i capireparto non mandano richieste per l'orario (lo compilano loro): solo le ferie
-    var html = riquadroInstalla() + saluto() + riquadroNotifiche() + riquadroMio() + riquadroCambi();
+    var html = saluto() + riquadroInstalla() + riquadroNotifiche() + riquadroMio() + riquadroCambi();
     if (!capo) html += d.aperto ? '<button type="button" class="bt intero" data-fai="nuova">Nuova richiesta</button>'
       : '<button type="button" class="bt intero" disabled>Nuova richiesta</button><p class="chiuso"><b>Al momento non si accettano richieste.</b> Quando riaprono, il pulsante torna attivo.</p>';
     if (capo) html += '<button type="button" class="bt intero" data-fai="orario">Compila l’orario del reparto</button>';
@@ -1577,12 +1634,12 @@ body.orario .barra .bt{min-height:50px}
   // ---------- dipendenti e richieste fisse, per chi dirige ----------
   var ge = null;
   var PESI = [['no', 'Non può'], ['meglio', 'Preferisce di no'], ['solo', 'Può solo in queste ore'], ['turno', 'Chiede questo turno'], ['spezzato', 'Turno spezzato'], ['continuo', 'Turno continuo']];
-  function apriGente() { ge = { dati: null, errore: '', chi: null, nuova: null, via: false, detto: '', invio: false, link: '' }; vai(13); chiama('gente-apri').then(genteArrivata).catch(genteFallita); }
+  function apriGente(vista) { ge = { vista: vista || 'gente', rep: 0, dati: null, errore: '', chi: null, nuova: null, via: false, detto: '', invio: false, link: '' }; vai(13); chiama('gente-apri').then(genteArrivata).catch(genteFallita); }
   function genteFallita(x) { ge.errore = x.message; ge.invio = false; if (passo === 13) ridisegna(); }
   function genteArrivata(x) {
     if (x.fuori) { fuori(x.errore); return false; }
     ge.invio = false;
-    if (x.gente) ge.dati = { gente: x.gente, reparti: x.reparti || [], fisse: x.fisse || [], io: x.io || 0 };
+    if (x.gente) ge.dati = { gente: x.gente, reparti: x.reparti || [], fisse: x.fisse || [], regole: x.regole || null, io: x.io || 0 };
     ge.errore = x.ok ? '' : (x.errore || 'Non riuscito. Riprova.');
     if (passo === 13) ridisegna();
     return !!x.ok;
@@ -1598,7 +1655,9 @@ body.orario .barra .bt{min-height:50px}
   }
   function passoGente() {
     var D = ge.dati, c = ge.chi, guaio = ge.errore ? '<p class="segnale" role="alert">' + esc(ge.errore) + '</p>' : '';
-    if (!D) { pagina.innerHTML = '<h1>Dipendenti</h1>' + (guaio || '<p class="vuoto tenue">Carico l’elenco…</p>'); return; }
+    if (!D) { pagina.innerHTML = '<h1>' + (ge.vista === 'regole' ? 'Impostazioni' : ge.vista === 'accessi' ? 'Accessi' : 'Dipendenti') + '</h1>' + (guaio || '<p class="vuoto tenue">Carico l’elenco…</p>'); return; }
+    if (ge.vista === 'regole') return passoRegole(D, guaio);
+    if (ge.vista === 'accessi') return passoAccessi(D, c, guaio);
     if (!c) {
       var html = '<h1>Dipendenti</h1>' + guaio + (ge.detto ? '<p class="tenue" role="status" style="margin-bottom:10px">' + esc(ge.detto) + '</p>' : '') +
         '<button type="button" class="bt intero" data-ge="nuovo">Nuovo dipendente</button>';
@@ -1606,9 +1665,8 @@ body.orario .barra .bt{min-height:50px}
         var suoi = D.gente.filter(function (p) { return p[2] === r[0]; });
         if (!suoi.length) return;
         html += '<h2>' + esc(r[1]) + '</h2><div class="turni">' + suoi.map(function (p) {
-          var quante = D.fisse.filter(function (f) { return f[1] === p[0]; }).length;
           return '<button type="button" class="riga-turno" data-ge-chi="' + p[0] + '"' + (p[0] < 0 ? ' disabled' : '') + '><span style="min-width:0;white-space:normal;overflow-wrap:anywhere">' + esc(p[1]) + (p[6] ? '<br><small class="tenue">' + esc(p[6]) + '</small>' : '') + '</span><b class="niente">' +
-            (p[0] < 0 ? 'in registrazione…' : (p[5] ? 'caporeparto · ' : '') + String(Math.round(p[3] / 6) / 10).replace('.', ',') + ' h' + (quante ? ' · ' + quante + (quante === 1 ? ' fissa' : ' fisse') : '')) + '</b></button>';
+            (p[0] < 0 ? 'in registrazione…' : (p[5] ? 'caporeparto · ' : '') + String(Math.round(p[3] / 6) / 10).replace('.', ',') + ' h') + '</b></button>';
         }).join('') + '</div>';
       });
       pagina.innerHTML = html;
@@ -1621,32 +1679,65 @@ body.orario .barra .bt{min-height:50px}
       '<label class="etichetta-campo" for="ge-mansione">Ruolo</label><input class="campo" id="ge-mansione" data-ge="mansione" type="text" maxlength="60" autocomplete="off" list="ge-mansioni" placeholder="Per esempio: gastronomo" value="' + esc(c.mansione || '') + '">' +
       '<datalist id="ge-mansioni">' + D.gente.map(function (p) { return p[6] || ''; }).filter(function (m, k, tutte) { return m && tutte.indexOf(m) === k; }).sort().map(function (m) { return '<option value="' + esc(m) + '">'; }).join('') + '</datalist>' +
       '<label class="etichetta-campo" for="ge-ore">Ore la settimana</label><input class="campo" id="ge-ore" data-ge="ore" type="text" inputmode="decimal" maxlength="5" placeholder="48" value="' + esc(c.ore) + '">' +
-      '<label class="etichetta-campo" for="ge-telefono">Telefono (per mandargli l’accesso su WhatsApp)</label><input class="campo" id="ge-telefono" data-ge="telefono" type="tel" maxlength="30" value="' + esc(c.telefono) + '">';
+      '<label class="etichetta-campo" for="ge-telefono">Telefono</label><input class="campo" id="ge-telefono" data-ge="telefono" type="tel" maxlength="30" value="' + esc(c.telefono) + '">';
     if (c.id) {
-      var sue = D.fisse.filter(function (f) { return f[1] === c.id; }), n = ge.nuova;
-      h += '<h2>Nell’app</h2><button type="button" class="interruttore" data-ge="capo" aria-pressed="' + c.capo + '">È caporeparto</button>' +
-        (ge.link ? '<a class="bt verde intero" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:10px" href="' + esc(ge.link) + '" target="_blank" rel="noopener">Manda l’accesso su WhatsApp</a><p class="tenue" style="margin-top:6px">Accesso nuovo pronto: quello di prima non vale più.</p>'
-          : '<button type="button" class="bt piano intero" data-ge="accesso" style="margin-top:10px">Crea un accesso nuovo</button><p class="tenue" style="margin-top:6px">Per chi comincia o ha cambiato telefono. Quello di prima smette di funzionare.</p>') +
-        '<h2>Richieste fisse<small>Valgono ogni settimana.</small></h2>' +
-        (sue.length ? '<div class="turni">' + sue.map(function (f) {
-          return '<div class="riga-turno"><span style="min-width:0;white-space:normal;overflow-wrap:anywhere"><b>' + GIORNI[f[2]] + '</b><br><small class="tenue">' + esc(fissaDetta(f)) + '</small></span><button type="button" class="togli" style="position:static;flex:0 0 auto" data-ge-via="' + f[0] + '"' + (f[0] < 0 ? ' disabled' : '') + '>' + (f[0] < 0 ? '…' : 'Togli') + '</button></div>';
-        }).join('') + '</div>' : '<p class="tenue">Nessuna.</p>');
-      if (!n) h += '<button type="button" class="bt piano intero" data-ge="fissa" style="margin-top:10px">Aggiungi una richiesta fissa</button>';
-      else {
-        var conOre = n.peso !== 'spezzato' && n.peso !== 'continuo';
-        h += '<div class="scheda-fissa"><label class="etichetta-campo">Che giorni</label><div class="giorni-fissi">' + GIORNI.map(function (g, k) { return '<button type="button" class="ora" data-ge-giorno="' + k + '" aria-pressed="' + (n.giorni.indexOf(k) >= 0) + '">' + g.slice(0, 3) + '</button>'; }).join('') + '</div>' +
-          '<label class="etichetta-campo" for="ge-peso">Cosa</label><select class="campo" id="ge-peso" data-ge="peso" data-fissa="1">' + PESI.map(function (p) { return '<option value="' + p[0] + '"' + (n.peso === p[0] ? ' selected' : '') + '>' + p[1] + '</option>'; }).join('') + '</select>' +
-          (conOre ? '<label class="etichetta-campo">' + (n.peso === 'no' || n.peso === 'meglio' ? 'In che ore (vuoto = tutto il giorno)' : 'Da che ora a che ora') + '</label><div class="due-campi" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><input class="campo" data-ge="dalle" data-fissa="1" type="time" aria-label="Dalle" value="' + esc(n.dalle) + '"><input class="campo" data-ge="alle" data-fissa="1" type="time" aria-label="Alle" value="' + esc(n.alle) + '"></div>' : '') +
-          '<label class="etichetta-campo" for="ge-nota">Nota, se serve</label><input class="campo" id="ge-nota" data-ge="nota" data-fissa="1" type="text" maxlength="200" value="' + esc(n.nota) + '">' +
-          '<div class="due-scelte"><button type="button" class="bt piano" data-ge="fissa-no">Annulla</button><button type="button" class="bt" data-ge="fissa-ok">Aggiungi</button></div></div>';
-      }
+      h += '<button type="button" class="interruttore" data-ge="capo" aria-pressed="' + c.capo + '" style="margin-top:14px">È caporeparto</button>';
       if (c.id !== D.io) h += '<h2>Non lavora più qui</h2><button type="button" class="bt piano intero" data-ge="via">' + (ge.via ? 'Tocca ancora per disattivare' : 'Disattiva') + '</button><p class="tenue" style="margin-top:6px">Sparisce dall’orario da questa settimana. Le settimane passate restano.</p>';
     }
     pagina.innerHTML = h;
   }
+  // Le regole delle richieste: per tutti, o diverse per un reparto.
+  function regoleSue() { var g = ge.dati.regole; return ge.rep ? (g[3] || {})[ge.rep] || null : g; }
+  function regoleViste() { return regoleSue() || ge.dati.regole; } // un reparto senza regole sue mostra quelle di tutti
+  function passoRegole(D, guaio) {
+    var g = D.regole, html = '<h1>Impostazioni</h1>' + guaio + '<h2 style="margin-top:8px">Regole delle richieste</h2>';
+    if (!g) { pagina.innerHTML = html + '<p class="vuoto tenue">Per cambiarle da qui aggiorna InGrid sul PC.</p>'; return; }
+    var sue = regoleSue(), v = regoleViste(), ferme = ge.rep && !sue;
+    html += '<label class="etichetta-campo" for="ge-rep">Per chi</label><select class="campo" id="ge-rep" data-ge="r-rep"><option value="0">Tutti i reparti</option>' +
+      D.reparti.map(function (r) { return '<option value="' + r[0] + '"' + (ge.rep === r[0] ? ' selected' : '') + '>' + esc(r[1]) + ((g[3] || {})[r[0]] ? ' · regole sue' : '') + '</option>'; }).join('') + '</select>';
+    if (ge.rep) html += '<button type="button" class="interruttore" data-ge="r-suo" aria-pressed="' + !!sue + '" style="margin-top:10px">Regole diverse per questo reparto</button>' + (sue ? '' : '<p class="tenue" style="margin-top:6px">Segue le regole di tutti.</p>');
+    if (!ferme) html += '<button type="button" class="interruttore" data-ge="r-orario" aria-pressed="' + !!v[0] + '" style="margin-top:10px">Richieste di orario</button>' +
+      '<button type="button" class="interruttore" data-ge="r-ferie" aria-pressed="' + !!v[1] + '" style="margin-top:8px">Richieste di ferie</button>' +
+      '<label class="etichetta-campo" for="ge-entro">Entro che giorno, per la settimana dopo</label><select class="campo" id="ge-entro" data-ge="r-entro"><option value="">Nessun limite</option>' +
+      GIORNI.map(function (n, k) { return '<option value="' + k + '"' + (String(v[2]) === String(k) ? ' selected' : '') + '>Entro ' + n + '</option>'; }).join('') + '</select>' +
+      '<p class="tenue" style="margin-top:6px">Chi chiede dopo arriva lo stesso, segnato «in ritardo».</p>';
+    pagina.innerHTML = html;
+  }
+  function mandaRegole(v, suo) {
+    var g = ge.dati.regole;
+    if (!ge.rep) { g[0] = !!v[0]; g[1] = !!v[1]; g[2] = String(v[2] || ''); }
+    else { if (!g[3]) g[3] = {}; if (suo) g[3][ge.rep] = [!!v[0], !!v[1], String(v[2] || '')]; else delete g[3][ge.rep]; }
+    ridisegna();
+    mandaGente({ op: 'regole', reparto: ge.rep || 0, suo: !!suo, orario: !!v[0], ferie: !!v[1], entro: String(v[2] || '') });
+  }
+  function passoAccessi(D, c, guaio) {
+    if (!c) {
+      var html = '<h1>Accessi</h1>' + guaio + '<p class="tenue">Tocca un nome per dargli il link dell’app.</p>';
+      D.reparti.forEach(function (r) {
+        var suoi = D.gente.filter(function (p) { return p[2] === r[0] && p[0] > 0; });
+        if (!suoi.length) return;
+        html += '<h2>' + esc(r[1]) + '</h2><div class="turni">' + suoi.map(function (p) {
+          return '<button type="button" class="riga-turno" data-ge-chi="' + p[0] + '"><span style="min-width:0;white-space:normal;overflow-wrap:anywhere">' + esc(p[1]) + '</span>' + (p[4] ? '' : '<b class="niente">senza telefono</b>') + '</button>';
+        }).join('') + '</div>';
+      });
+      pagina.innerHTML = html;
+      return;
+    }
+    pagina.innerHTML = '<h1>' + esc(c.nome) + '</h1>' + guaio + '<p class="tenue">' + (c.telefono ? 'WhatsApp: ' + esc(c.telefono) : 'Senza telefono: la chat la scegli tu su WhatsApp.') + '</p>' +
+      (ge.link ? '<a class="bt verde intero" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:10px" href="' + esc(ge.link) + '" target="_blank" rel="noopener">Manda l’accesso su WhatsApp</a><p class="tenue" style="margin-top:6px">Accesso nuovo pronto: quello di prima non vale più.</p>'
+        : '<button type="button" class="bt intero" data-ge="accesso" style="margin-top:10px">Crea un accesso nuovo</button><p class="tenue" style="margin-top:6px">Quello di prima smette di funzionare.</p>');
+  }
   function toccoGente(q) {
     var D = ge && ge.dati;
     if (!D || ge.invio) return;
+    if (ge.vista === 'regole') {
+      if (!D.regole) return;
+      var v = regoleViste();
+      if (q.ge === 'r-suo') return mandaRegole(v, !regoleSue());
+      if (q.ge === 'r-orario') return mandaRegole([!v[0], v[1], v[2]], true);
+      if (q.ge === 'r-ferie') return mandaRegole([v[0], !v[1], v[2]], true);
+      return;
+    }
     if (q.geChi) {
       var p = D.gente.filter(function (x) { return String(x[0]) === q.geChi; })[0];
       if (!p || p[0] < 0) return;
@@ -1681,23 +1772,13 @@ body.orario .barra .bt{min-height:50px}
         location.origin + location.pathname + '?a=' + accesso.split('.')[0] + '.' + t;
       return mandaGente({ op: 'accesso', id: c.id, accesso: t }, function () { ge.link = 'https://wa.me/' + numero + '?text=' + encodeURIComponent(messaggio); });
     }
-    if (q.ge === 'fissa') { ge.nuova = { giorni: [], peso: 'no', dalle: '', alle: '', nota: '' }; return ridisegna(); }
-    if (q.ge === 'fissa-no') { ge.nuova = null; ge.errore = ''; return ridisegna(); }
-    if (q.geGiorno !== undefined && ge.nuova) { var k = Number(q.geGiorno), dove = ge.nuova.giorni.indexOf(k); if (dove >= 0) ge.nuova.giorni.splice(dove, 1); else ge.nuova.giorni.push(k); return ridisegna(); }
-    if (q.ge === 'fissa-ok' && ge.nuova) {
-      var n = ge.nuova, conOre = n.peso !== 'spezzato' && n.peso !== 'continuo';
-      if (!n.giorni.length) return sbaglio('Scegli almeno un giorno.');
-      if (conOre && (!!n.dalle) !== (!!n.alle)) return sbaglio('Scrivi sia l’ora di inizio sia quella di fine.');
-      if (conOre && n.dalle && n.alle <= n.dalle) return sbaglio('L’ora di fine viene dopo quella di inizio.');
-      if ((n.peso === 'solo' || n.peso === 'turno') && !n.dalle) return sbaglio('Scrivi da che ora a che ora.');
-      return mandaGente({ op: 'fissa', id: c.id, giorni: n.giorni.slice().sort(), peso: n.peso, dalle: conOre ? n.dalle : '', alle: conOre ? n.alle : '', nota: n.nota.trim() }, function () { ge.nuova = null; });
-    }
-    if (q.geVia) return mandaGente({ op: 'fissa-via', id: Number(q.geVia) });
   }
   ['input', 'change'].forEach(function (tipo) {
     document.addEventListener(tipo, function (e) {
       var campo = e.target && e.target.dataset ? e.target.dataset.ge : '';
       if (!ge || !campo || passo !== 13) return;
+      if (campo === 'r-rep') { if (tipo === 'change') { ge.rep = Number(e.target.value) || 0; ridisegna(); } return; }
+      if (campo === 'r-entro') { if (tipo === 'change' && ge.dati && ge.dati.regole && !ge.invio) { var v = regoleViste(); mandaRegole([v[0], v[1], e.target.value], true); } return; }
       var dove = e.target.dataset.fissa ? ge.nuova : ge.chi;
       if (!dove) return;
       dove[campo] = e.target.value;
@@ -1779,7 +1860,7 @@ body.orario .barra .bt{min-height:50px}
       // Gli avvisi (richieste, coperture) arrivano solo aprendo il reparto: quelli già visti si tengono.
       var cambiato = false;
       x.reparti.forEach(function (rep) { var prima = repartoTenuto(rep.id), era = reparti[rep.id]; rep.avvisi = prima ? prima.avvisi : null; tieniReparto(rep, false); if (reparti[rep.id] !== era) cambiato = true; });
-      if (cambiato && passo === 0 && !document.querySelector('.velo')) ridisegna();
+      if (cambiato && (passo === 0 || passo === 14) && !document.querySelector('.velo')) ridisegna();
     }).catch(function () {});
     else if (d.reparto) chiama('orario-apri', { reparto: 0 }, true).then(function (x) { if (x.ok) tieniReparto(x.reparto, true); }).catch(function () {});
   }
@@ -1799,10 +1880,17 @@ body.orario .barra .bt{min-height:50px}
     return '';
   }
   function pulsanti(errore) {
-    if (passo === 0) { if (!(d && d.direzione)) barra.hidden = true; return; } // per chi dirige la barra la disegna la sua schermata
+    if (passo === 0) { barra.hidden = true; return; }
     barra.hidden = false;
+    if (passo === 14) {
+      var prox = settimane()[1], daFare = d.reparti.filter(function (x) { return !statoReparto(x, prox.t)[2]; }).length;
+      barra.innerHTML = (d.pubblica && d.reparti.length ? '<p class="manca">' + (daFare ? (daFare === 1 ? 'Un reparto ha ancora caselle vuote' : daFare + ' reparti hanno ancora caselle vuote') : 'Tutti i reparti sono compilati') + '</p>' : '') +
+        '<div><button type="button" class="bt piano' + (d.pubblica ? '' : ' intero') + '" data-fai="casa">Indietro</button>' + (d.pubblica ? '<button type="button" class="bt" data-fai="pubblica">Invia l’orario</button>' : '') + '</div>';
+      return;
+    }
     if (passo === 13) {
-      barra.innerHTML = ge && ge.chi ? '<div><button type="button" class="bt piano" data-ge="lista">Indietro</button><button type="button" class="bt" data-ge="salva"' + (ge.invio ? ' disabled' : '') + '>' + (ge.chi.id ? 'Salva' : 'Aggiungi') + '</button></div>'
+      barra.innerHTML = ge && ge.chi && ge.vista === 'accessi' ? '<div><button type="button" class="bt piano intero" data-ge="lista">Indietro</button></div>'
+        : ge && ge.chi ? '<div><button type="button" class="bt piano" data-ge="lista">Indietro</button><button type="button" class="bt" data-ge="salva"' + (ge.invio ? ' disabled' : '') + '>' + (ge.chi.id ? 'Salva' : 'Aggiungi') + '</button></div>'
         : '<div><button type="button" class="bt piano intero" data-fai="casa">Indietro</button></div>';
       return;
     }
@@ -1835,7 +1923,7 @@ body.orario .barra .bt{min-height:50px}
     passi.hidden = passo < 1 || passo > 3;
     document.body.classList.toggle('orario', passo === 7);
     Array.prototype.forEach.call(passi.children, function (i, n) { i.className = n < passo ? 'fatto' : ''; });
-    (passo === 13 ? passoGente : passo === 12 ? passoMio : passo === 11 ? passoPubblica : passo === 10 ? passoFerie : passo === 9 ? passoRichieste : passo === 7 ? passoOrario : [casa, passoCosa, passoQuando, passoPerche][passo])();
+    (passo === 14 ? passoReparti : passo === 13 ? passoGente : passo === 12 ? passoMio : passo === 11 ? passoPubblica : passo === 10 ? passoFerie : passo === 9 ? passoRichieste : passo === 7 ? passoOrario : [casa, passoCosa, passoQuando, passoPerche][passo])();
     pulsanti();
   }
   function vai(n) { passo = n; if (r) r.prima = null; disegna(); window.scrollTo(0, 0); }
@@ -1979,6 +2067,9 @@ body.orario .barra .bt{min-height:50px}
     if (q.fai === 'richieste') return apriRichieste();
     if (q.fai === 'ferie') return apriFerie();
     if (q.fai === 'gente') return apriGente();
+    if (q.fai === 'accessi') return apriGente('accessi');
+    if (q.fai === 'regole') return apriGente('regole');
+    if (q.fai === 'orari') return vai(14);
     if (passo === 13 && (q.ge || q.geChi || q.geGiorno !== undefined || q.geVia)) return toccoGente(q);
     if (q.fai === 'pubblica') return apriPubblica();
     if (passo === 11 && pb) {
@@ -2057,7 +2148,7 @@ body.orario .barra .bt{min-height:50px}
       r = { s: ferie, ora: '', collega: 0, collegaNome: '', giorno: '', piu: true, fino: '', motivo: '', nota: '' }; return vai(2);
     }
     if (q.fai === 'nuova') { r = { s: null, ora: '', collega: 0, collegaNome: '', giorno: '', piu: false, fino: '', motivo: '', nota: '' }; return vai(1); }
-    if (q.fai === 'casa') return vai(0);
+    if (q.fai === 'casa') return vai(d && d.direzione && (passo === 7 || passo === 8 || passo === 11) ? 14 : 0); // chi dirige torna all'elenco dei reparti
     if (q.fai === 'cambi-visti') { ricordo('ingrid-cambi-visti', JSON.stringify(d.cambi || [])); return ridisegna(); }
     if (q.fai === 'aggiungi') return invia(false);
     if (q.fai === 'alposto') return invia(true);
